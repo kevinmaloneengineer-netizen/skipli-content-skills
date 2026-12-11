@@ -1,6 +1,9 @@
-import { lazy, Suspense } from "react";
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { lazy, Suspense, useEffect } from "react";
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 import Layout from "./components/Layout.jsx";
+import Shell from "./components/Shell.jsx";
+import { useAuth } from "./components/AuthGate.jsx";
+import { CONTENT, MOVED_TO_SOCIAL } from "./lib/routes.js";
 import AuthGate, { LoginPage, RequireAuth } from "./components/AuthGate.jsx";
 import { JobsProvider } from "./context/JobsContext.jsx";
 import { ToastProvider } from "./context/ToastContext.jsx";
@@ -18,12 +21,12 @@ const FanpagePage = lazy(() => import("./pages/FanpagePage.jsx"));
 const FbScanPage = lazy(() => import("./pages/FbScanPage.jsx"));
 const HistoryPage = lazy(() => import("./pages/HistoryPage.jsx"));
 const CompetitorsPage = lazy(() => import("./pages/CompetitorsPage.jsx"));
+const RivalPage = lazy(() => import("./pages/CompetitorsPage.jsx").then((m) => ({ default: m.RivalPage })));
 const SharedPage = lazy(() => import("./pages/SharedPage.jsx"));
 const ImagePage = lazy(() => import("./pages/ImagePage.jsx"));
 const JobPage = lazy(() => import("./pages/JobPage.jsx"));
 const LibraryPage = lazy(() => import("./pages/LibraryPage.jsx"));
 const LivestreamPage = lazy(() => import("./pages/LivestreamPage.jsx"));
-const SchedulePage = lazy(() => import("./pages/SchedulePage.jsx"));
 const ThreadsPage = lazy(() => import("./pages/ThreadsPage.jsx"));
 const VideoPage = lazy(() => import("./pages/VideoPage.jsx"));
 const WritePage = lazy(() => import("./pages/WritePage.jsx"));
@@ -41,14 +44,14 @@ const PublicMenuPage = lazy(() => import("./pages/PublicMenuPage.jsx"));
 const PublicSurveyPage = lazy(() => import("./pages/PublicSurveyPage.jsx"));
 const PhotoFixPage = lazy(() => import("./pages/PhotoFixPage.jsx"));
 const LegalPage = lazy(() => import("./pages/LegalPage.jsx"));
-const DashboardPage = lazy(() => import("./pages/DashboardPage.jsx"));
+const UsagePage = lazy(() => import("./pages/UsagePage.jsx"));
+const ContentHome = lazy(() => import("./pages/ContentHome.jsx"));
+const ToolsPage = lazy(() => import("./pages/ToolsPage.jsx"));
 const TextSkillPage = lazy(() => import("./pages/TextSkillPage.jsx"));
-const InboxPage = lazy(() => import("./pages/InboxPage.jsx"));
 const MapsPage = lazy(() => import("./pages/MapsPage.jsx"));
 const YelpPage = lazy(() => import("./pages/YelpPage.jsx"));
 const InstagramPage = lazy(() => import("./pages/InstagramPage.jsx"));
 const MenuPage = lazy(() => import("./pages/MenuPage.jsx"));
-const ReviewPage = lazy(() => import("./pages/ReviewPage.jsx"));
 const TiktokPage = lazy(() => import("./pages/TiktokPage.jsx"));
 const ComparePage = lazy(() => import("./pages/ComparePage.jsx"));
 const CampaignPage = lazy(() => import("./pages/CampaignPage.jsx"));
@@ -57,6 +60,80 @@ const CampaignPage = lazy(() => import("./pages/CampaignPage.jsx"));
 function WriteRoute() {
   const { search } = useLocation();
   return <WritePage key={search} />;
+}
+
+const text = (slug) => <TextSkillPage config={TEXT_SKILLS[slug]} />;
+
+/** Each tool's page, by its slug under /content/tools/ (the slugs are the old root paths). */
+const TOOLS = {
+  fb: <FbScanPage />,
+  threads: <ThreadsPage />,
+  write: <WriteRoute />,
+  clone: <ClonePage />,
+  video: <VideoPage />,
+  fanpage: <FanpagePage />,
+  livestream: <LivestreamPage />,
+  image: <ImagePage />,
+  tiktok: <TiktokPage />,
+  compare: <ComparePage />,
+  campaign: <CampaignPage />,
+  maps: <MapsPage />,
+  yelp: <YelpPage />,
+  instagram: <InstagramPage />,
+  menu: <MenuPage />,
+  hashtag: <HashtagPage />,
+  "cut-reels": <CutReelsPage />,
+  "live-recap": <LiveRecapPage />,
+  dub: <DubPage />,
+  "sales-insight": <SalesPage />,
+  "photo-fix": <PhotoFixPage />,
+  qr: <QrPage />,
+  "menu-board": <MenuBoardPage />,
+  survey: <SurveyPage />,
+  banner: <BannerPage />,
+  ...Object.fromEntries(
+    ["post-score", "dish-riddle", "story-behind", "weather-post", "gbp-post", "zalo-message", "delivery-menu", "us-occasions", "nextdoor-post", "shop-about", "nearby", "review-compare", "trends", "promo-plan"].map((slug) => [slug, text(slug)]),
+  ),
+};
+
+/** Old root paths → their /content home, keeping ?ref=, ?from= and the rest of the query. */
+const MOVED = {
+  ...Object.fromEntries(Object.keys(TOOLS).map((slug) => [slug, `${CONTENT}/tools/${slug}`])),
+  dashboard: CONTENT,
+  history: `${CONTENT}/history`,
+  competitors: `${CONTENT}/competitors`,
+  library: `${CONTENT}/library`,
+  combos: `${CONTENT}/recipes`,
+  account: `${CONTENT}/settings`,
+  billing: `${CONTENT}/settings/billing`,
+  admin: `${CONTENT}/admin`,
+  "skills/tiktok": `${CONTENT}/tools/tiktok`,
+};
+
+function Moved({ to }) {
+  const { search, hash } = useLocation();
+  return <Navigate to={`${to}${search}${hash}`} replace />;
+}
+
+/** /jobs/:id → /content/runs/:id */
+function MovedRun() {
+  const { id } = useParams();
+  return <Navigate to={`${CONTENT}/runs/${id}`} replace />;
+}
+
+/** Calendar, inbox and review replies belong to Skipli Social now (§2.1): leave the Content bundle. */
+function ToSocial({ to }) {
+  const { search } = useLocation();
+  useEffect(() => {
+    window.location.replace(`${to}${search}`);
+  }, [to, search]);
+  return null;
+}
+
+/** Guests get the landing page; a signed-in owner goes straight to Content home. */
+function Landing() {
+  const { guest } = useAuth();
+  return guest ? <HomePage /> : <Navigate to={CONTENT} replace />;
 }
 
 export default function App() {
@@ -72,69 +149,49 @@ export default function App() {
             <Route path="f/:id" element={<Suspense fallback={null}><PublicSurveyPage /></Suspense>} />
             {/* A result shared by its owner: read only, no navbar, no login. */}
             <Route path="s/:token" element={<Suspense fallback={null}><SharedPage /></Suspense>} />
-            <Route element={<Layout />}>
-              <Route index element={<HomePage />} />
-              <Route path="samples/:type" element={<SamplePage />} />
-              <Route path="login" element={<LoginPage />} />
-              <Route path="dashboard" element={<DashboardPage />} />
-              <Route path="terms" element={<LegalPage kind="terms" />} />
-              <Route path="privacy" element={<LegalPage kind="privacy" />} />
-              <Route element={<RequireAuth />}>
-                <Route path="fb" element={<FbScanPage />} />
-                <Route path="threads" element={<ThreadsPage />} />
-                <Route path="write" element={<WriteRoute />} />
-                <Route path="clone" element={<ClonePage />} />
-                <Route path="video" element={<VideoPage />} />
-                <Route path="fanpage" element={<FanpagePage />} />
-                <Route path="livestream" element={<LivestreamPage />} />
-                <Route path="image" element={<ImagePage />} />
-                <Route path="schedule" element={<SchedulePage />} />
-                <Route path="tiktok" element={<TiktokPage />} />
-                <Route path="compare" element={<ComparePage />} />
-                <Route path="campaign" element={<CampaignPage />} />
-                <Route path="maps" element={<MapsPage />} />
-                <Route path="yelp" element={<YelpPage />} />
-                <Route path="instagram" element={<InstagramPage />} />
-                <Route path="menu" element={<MenuPage />} />
-                <Route path="review" element={<ReviewPage />} />
-                <Route path="inbox" element={<InboxPage />} />
-                <Route path="hashtag" element={<HashtagPage />} />
-                <Route path="cut-reels" element={<CutReelsPage />} />
-                <Route path="live-recap" element={<LiveRecapPage />} />
-                <Route path="dub" element={<DubPage />} />
-                <Route path="post-score" element={<TextSkillPage config={TEXT_SKILLS["post-score"]} />} />
-                <Route path="dish-riddle" element={<TextSkillPage config={TEXT_SKILLS["dish-riddle"]} />} />
-                <Route path="story-behind" element={<TextSkillPage config={TEXT_SKILLS["story-behind"]} />} />
-                <Route path="weather-post" element={<TextSkillPage config={TEXT_SKILLS["weather-post"]} />} />
-                <Route path="gbp-post" element={<TextSkillPage config={TEXT_SKILLS["gbp-post"]} />} />
-                <Route path="zalo-message" element={<TextSkillPage config={TEXT_SKILLS["zalo-message"]} />} />
-                <Route path="sales-insight" element={<SalesPage />} />
-                <Route path="delivery-menu" element={<TextSkillPage config={TEXT_SKILLS["delivery-menu"]} />} />
-                <Route path="us-occasions" element={<TextSkillPage config={TEXT_SKILLS["us-occasions"]} />} />
-                <Route path="nextdoor-post" element={<TextSkillPage config={TEXT_SKILLS["nextdoor-post"]} />} />
-                <Route path="shop-about" element={<TextSkillPage config={TEXT_SKILLS["shop-about"]} />} />
-                <Route path="nearby" element={<TextSkillPage config={TEXT_SKILLS.nearby} />} />
-                <Route path="review-compare" element={<TextSkillPage config={TEXT_SKILLS["review-compare"]} />} />
-                <Route path="trends" element={<TextSkillPage config={TEXT_SKILLS.trends} />} />
-                <Route path="promo-plan" element={<TextSkillPage config={TEXT_SKILLS["promo-plan"]} />} />
-                <Route path="photo-fix" element={<PhotoFixPage />} />
-                <Route path="qr" element={<QrPage />} />
-                <Route path="menu-board" element={<MenuBoardPage />} />
-                <Route path="survey" element={<SurveyPage />} />
-                <Route path="banner" element={<BannerPage />} />
-                <Route path="combos" element={<CombosPage />} />
-                <Route path="skills/tiktok" element={<Navigate to="/tiktok" replace />} />
-                <Route path="library" element={<LibraryPage />} />
+
+            {/* Content inside the Virral shell (sidebar, no top bar). */}
+            <Route path={CONTENT} element={<RequireAuth />}>
+              <Route element={<Shell />}>
+                <Route index element={<ContentHome />} />
+                <Route path="tools" element={<ToolsPage />} />
+                {Object.entries(TOOLS).map(([slug, el]) => (
+                  <Route key={slug} path={`tools/${slug}`} element={el} />
+                ))}
+                <Route path="tools/*" element={<Navigate to={`${CONTENT}/tools`} replace />} />
+                <Route path="runs/:id" element={<JobPage />} />
+                <Route path="recipes" element={<CombosPage />} />
                 <Route path="history" element={<HistoryPage />} />
                 <Route path="competitors" element={<CompetitorsPage />} />
-                <Route path="jobs/:id" element={<JobPage />} />
+                <Route path="competitors/:key" element={<RivalPage />} />
+                <Route path="library" element={<LibraryPage />} />
+                <Route path="samples/:type" element={<SamplePage />} />
+                <Route path="settings" element={<AccountPage />} />
+                <Route path="settings/usage" element={<UsagePage />} />
+                <Route path="settings/billing" element={<BillingPage />} />
                 <Route path="admin" element={<AdminPage />} />
-                <Route path="account" element={<AccountPage />} />
-                <Route path="billing" element={<BillingPage />} />
                 <Route path="skills/:id" element={<ComingSoonPage />} />
+                <Route path="*" element={<Navigate to={CONTENT} replace />} />
               </Route>
-              <Route path="*" element={<Navigate to="/" replace />} />
             </Route>
+
+            {/* Public pages keep the marketing layout. */}
+            <Route element={<Layout />}>
+              <Route index element={<Landing />} />
+              <Route path="samples/:type" element={<SamplePage />} />
+              <Route path="login" element={<LoginPage />} />
+              <Route path="terms" element={<LegalPage kind="terms" />} />
+              <Route path="privacy" element={<LegalPage kind="privacy" />} />
+            </Route>
+
+            {Object.entries(MOVED).map(([from, to]) => (
+              <Route key={from} path={from} element={<Moved to={to} />} />
+            ))}
+            <Route path="jobs/:id" element={<MovedRun />} />
+            {Object.entries(MOVED_TO_SOCIAL).map(([from, to]) => (
+              <Route key={from} path={from} element={<ToSocial to={to} />} />
+            ))}
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </JobsProvider>
       </ToastProvider>

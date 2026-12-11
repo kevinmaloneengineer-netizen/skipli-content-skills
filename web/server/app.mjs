@@ -50,6 +50,7 @@ import { answerFields, BACK, isHigh, isLow, SurveyError, surveyFields, surveySta
 import { emailHtml, esc, pill, quote, rows, stars } from "./emailLayout.mjs";
 import { detectMapping, MAX_SALES_BYTES, readSheet, salesStats, statsText } from "./sales.mjs";
 import { cleanOccasions } from "./usDays.mjs";
+import { draftOf, handoffUrl, recentIdeas } from "./virral.mjs";
 
 const CLIENT_DIST = path.join(WEB_ROOT, "client", "dist");
 const LIBRARY_KINDS = new Set(["template", "saved"]);
@@ -1016,6 +1017,27 @@ export async function createApp(config, adapter) {
   api.get("/jobs/:id", async (req, res) => {
     const job = await loadJob(req);
     res.json({ job: { ...job, queuePosition: runner.position(job.id) } });
+  });
+
+  /** Virral §5: the post draft Skipli Social opens from "Turn into post" (?idea=n picks one post or idea). */
+  api.get("/content/runs/:id/draft", async (req, res) => {
+    const job = await loadJob(req);
+    if (job.status !== "done") throw new HttpError(409, "Kết quả chưa xong");
+    const idea = req.query.idea === undefined ? null : Number.parseInt(String(req.query.idea), 10);
+    res.json(draftOf(job, Number.isNaN(idea) ? null : idea));
+  });
+
+  /** "Turn into post": sends the owner to Social's composer with the run's title and caption in the URL. */
+  api.get("/content/runs/:id/to-social", async (req, res) => {
+    const job = await loadJob(req);
+    if (job.status !== "done") throw new HttpError(409, "Kết quả chưa xong");
+    const idea = req.query.idea === undefined ? null : Number.parseInt(String(req.query.idea), 10);
+    res.redirect(302, handoffUrl(process.env.SOCIAL_URL || process.env.VITE_SOCIAL_URL || "/social", job, Number.isNaN(idea) ? null : idea));
+  });
+
+  /** Content home "Ideas" (§3.1): findings from the viewer's newest research runs. */
+  api.get("/content/ideas", (req, res) => {
+    res.json({ ideas: recentIdeas(store.listJobs().filter((j) => own(req, j))) });
   });
 
   api.post("/jobs/:id/cancel", async (req, res) => {

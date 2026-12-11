@@ -91,7 +91,7 @@ export function Bell() {
           ) : (
             <div className="bell-list">
               {notices.map((n) => (
-                <Link key={n.id} to={`/jobs/${n.id}`} className="bell-item" data-tone={skillByType(n.type)?.tone} data-status={n.status} onClick={() => setOpen(false)}>
+                <Link key={n.id} to={`/content/runs/${n.id}`} className="bell-item" data-tone={skillByType(n.type)?.tone} data-status={n.status} onClick={() => setOpen(false)}>
                   <span className="bell-dot" aria-hidden="true" />
                   <span>
                     <b>{n.title}</b>

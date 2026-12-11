@@ -13,7 +13,7 @@ function notifyBrowser(job) {
     const n = new Notification(job.status === "done" ? "Kết quả đã xong ✅" : `${STATUS[job.status]}`, { body: job.title, icon: "/assistant/happy.png", tag: job.id });
     n.onclick = () => {
       window.focus();
-      window.location.assign(`/jobs/${job.id}`);
+      window.location.assign(`/content/runs/${job.id}`);
       n.close();
     };
   } catch {
@@ -60,7 +60,7 @@ export function JobsProvider({ children }) {
       for (const j of list) {
         const prev = known.current.get(j.id);
         if (!first && prev && ACTIVE.has(prev) && !ACTIVE.has(j.status)) {
-          toast(`${STATUS[j.status]}: ${j.title}`, { kind: j.status === "failed" ? "error" : "info", to: `/jobs/${j.id}` });
+          toast(`${STATUS[j.status]}: ${j.title}`, { kind: j.status === "failed" ? "error" : "info", to: `/content/runs/${j.id}` });
           notifyBrowser(j);
           setNotices((n) => [{ id: j.id, type: j.type, title: j.title, status: j.status, at: new Date().toISOString(), read: false }, ...n.filter((x) => x.id !== j.id)].slice(0, 20));
         }

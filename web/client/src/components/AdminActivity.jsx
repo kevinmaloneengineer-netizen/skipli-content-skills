@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../lib/api.js";
 import { STATUS, skillByType } from "../lib/constants.js";
-import { ago, duration } from "../lib/format.js";
+import { ago, dateShort, duration } from "../lib/format.js";
 
 const seconds = (ms) => (ms == null ? "—" : ms < 60_000 ? `${Math.round(ms / 1000)}s` : `${Math.floor(ms / 60_000)}m ${String(Math.round((ms % 60_000) / 1000)).padStart(2, "0")}s`);
 
@@ -53,7 +53,7 @@ export default function AdminActivity({ users }) {
       {error && <p className="form-error" role="alert">{error}</p>}
       {data && (
         <p className="admin-activity-sum">
-          {rows.length >= 200 ? "200 lần chạy mới nhất" : `${rows.length} lần chạy`}{failed ? ` · ${failed} lỗi` : ""}{data.oldest ? ` · dữ liệu từ ${new Date(data.oldest).toLocaleDateString("vi-VN")}` : ""}
+          {rows.length >= 200 ? "200 lần chạy mới nhất" : `${rows.length} lần chạy`}{failed ? ` · ${failed} lỗi` : ""}{data.oldest ? ` · dữ liệu từ ${dateShort(data.oldest)}` : ""}
         </p>
       )}
       <div className="table-wrap">
@@ -102,7 +102,7 @@ function SkillStats() {
       {error && <p className="form-error" role="alert">{error}</p>}
       {data && (
         <p className="admin-activity-sum">
-          {`${total.runs} lần chạy · ${total.runs ? Math.round((total.failed / total.runs) * 100) : 0}% lỗi · ${total.credits} credit đã thu`}{data.partial ? ` · chỉ tính từ ${new Date(data.oldest).toLocaleDateString("vi-VN")} (1000 lần chạy gần nhất)` : ""}
+          {`${total.runs} lần chạy · ${total.runs ? Math.round((total.failed / total.runs) * 100) : 0}% lỗi · ${total.credits} credit đã thu`}{data.partial ? ` · chỉ tính từ ${dateShort(data.oldest)} (1000 lần chạy gần nhất)` : ""}
         </p>
       )}
       <div className="table-wrap">

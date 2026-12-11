@@ -6,8 +6,7 @@ import { CopyIcon, SaveIcon } from "./Icons.jsx";
 import Markdown from "./Markdown.jsx";
 import PostPreview from "./PostPreview.jsx";
 import { OwnerOnly } from "../lib/sharedView.jsx";
-import { useAuth } from "./AuthGate.jsx";
-import FacebookPost from "./FacebookPost.jsx";
+import { turnIntoPost } from "../lib/routes.js";
 
 const PILLAR_NAME = Object.fromEntries([...PILLARS.map((p) => [p.id, p.name]), ["other", "Khác"]]);
 
@@ -71,7 +70,7 @@ function Editor({ post, index, total, text, edited, channel, onChange, onReset, 
             {edited && <button className="btn ghost small" onClick={onReset}>Khôi phục bản AI</button>}
             <button className="btn small" onClick={() => copy(text)}><CopyIcon />Sao chép</button>
             <OwnerOnly>
-              {onPost && <button className="btn small fb-btn" onClick={() => onPost(text)} disabled={!text.trim()}>Đăng Fanpage</button>}
+              {onPost && <button className="btn small primary" onClick={() => onPost(text)} disabled={!text.trim()}>Biến thành bài đăng</button>}
               <button className="btn primary small" onClick={() => onSave(post, text)}><SaveIcon />Lưu</button>
             </OwnerOnly>
           </div>
@@ -88,9 +87,6 @@ export default function CloneBoard({ job }) {
   const [open, setOpen] = useState(null);
   const [saved, setSaved] = useState(() => new Set());
   const [saving, setSaving] = useState(false);
-  const { facebook } = useAuth();
-  const [posting, setPosting] = useState(null); // { id, text } of the post going to a Facebook Page
-  const [posted, setPosted] = useState(() => new Set());
 
   if (!posts.length) return <Markdown className="card md">{job.result}</Markdown>;
 
@@ -110,7 +106,7 @@ export default function CloneBoard({ job }) {
         });
         setSaved((s) => new Set(s).add(p.id));
       }
-      toast(list.length > 1 ? `Đã lưu ${list.length} bài vào thư viện` : "Đã lưu vào thư viện", { to: "/library?kind=saved" });
+      toast(list.length > 1 ? `Đã lưu ${list.length} bài vào thư viện` : "Đã lưu vào thư viện", { to: "/content/library?kind=saved" });
     } catch (e) {
       toast(e.message, { kind: "error" });
     } finally {
@@ -147,7 +143,6 @@ export default function CloneBoard({ job }) {
                 <span className="cb-flags">
                   {edits[p.id] !== undefined && <em>Đã sửa</em>}
                   {saved.has(p.id) && <em className="ok">Đã lưu</em>}
-                  {posted.has(p.id) && <em className="ok">Đã đăng</em>}
                 </span>
               </button>
             ))}
@@ -172,17 +167,9 @@ export default function CloneBoard({ job }) {
             })
           }
           onSave={(p) => save([p])}
-          onPost={facebook && !job.sample ? (text) => setPosting({ id: current.id, text }) : null}
+          onPost={!job.sample ? () => window.location.assign(turnIntoPost(job.id, open)) : null}
           onNav={(d) => setOpen((i) => Math.min(posts.length - 1, Math.max(0, i + d)))}
           onClose={() => setOpen(null)}
-        />
-      )}
-      {posting && (
-        <FacebookPost
-          text={posting.text}
-          jobId={job.id}
-          onClose={() => setPosting(null)}
-          onPosted={() => setPosted((s) => new Set(s).add(posting.id))}
         />
       )}
     </>

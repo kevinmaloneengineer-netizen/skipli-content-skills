@@ -1,3 +1,5 @@
+import { CONTENT, MOVED_TO_SOCIAL, toolPath } from "./routes.js";
+
 export const STATUS = { queued: "Đang chờ", running: "Đang chạy", review: "Chờ duyệt ảnh", done: "Hoàn tất", failed: "Lỗi", canceled: "Đã huỷ" };
 
 export const ACTIVE = new Set(["queued", "running"]);
@@ -10,7 +12,7 @@ export const SKILLS = [
   {
     id: "reels",
     type: "fb-reels",
-    path: "/fb",
+    path: toolPath("fb"),
     tone: "coral",
     title: "Quét Reels đối thủ",
     short: "Quét Reels",
@@ -21,7 +23,7 @@ export const SKILLS = [
   {
     id: "threads",
     type: "threads",
-    path: "/threads",
+    path: toolPath("threads"),
     tone: "ink",
     title: "Content viral Threads",
     short: "Threads",
@@ -32,7 +34,7 @@ export const SKILLS = [
   {
     id: "write",
     type: "write",
-    path: "/write",
+    path: toolPath("write"),
     tone: "green",
     title: "Viết content AI",
     short: "Viết content",
@@ -43,7 +45,7 @@ export const SKILLS = [
   {
     id: "clone",
     type: "clone",
-    path: "/clone",
+    path: toolPath("clone"),
     tone: "violet",
     title: "Nhân bản kênh đối thủ",
     short: "Nhân bản kênh",
@@ -54,7 +56,7 @@ export const SKILLS = [
   {
     id: "video",
     type: "video",
-    path: "/video",
+    path: toolPath("video"),
     tone: "sky",
     title: "Tạo video AI",
     short: "Video AI",
@@ -64,7 +66,7 @@ export const SKILLS = [
   },
   {
     id: "library",
-    path: "/library",
+    path: `${CONTENT}/library`,
     tone: "mustard",
     title: "Thư viện mẫu content",
     short: "Thư viện",
@@ -74,7 +76,7 @@ export const SKILLS = [
   {
     id: "combos",
     type: "combo",
-    path: "/combos",
+    path: `${CONTENT}/recipes`,
     tone: "coral",
     title: "Gói chạy liền",
     short: "Gói chạy liền",
@@ -84,7 +86,7 @@ export const SKILLS = [
   },
   {
     id: "menu-board",
-    path: "/menu-board",
+    path: toolPath("menu-board"),
     tone: "mint",
     title: "Menu in và menu điện tử",
     short: "Menu in & QR",
@@ -93,7 +95,7 @@ export const SKILLS = [
   },
   {
     id: "survey",
-    path: "/survey",
+    path: toolPath("survey"),
     tone: "rose",
     title: "Khảo sát khách tại bàn",
     short: "Khảo sát tại bàn",
@@ -102,7 +104,7 @@ export const SKILLS = [
   },
   {
     id: "event-banner",
-    path: "/banner",
+    path: toolPath("banner"),
     tone: "rose",
     title: "Banner sự kiện và lễ",
     short: "Banner lễ",
@@ -111,7 +113,7 @@ export const SKILLS = [
   },
   {
     id: "qr",
-    path: "/qr",
+    path: toolPath("qr"),
     tone: "plum",
     title: "Mã QR cho quán",
     short: "Mã QR",
@@ -123,7 +125,7 @@ export const SKILLS = [
   {
     id: "tiktok",
     type: "tiktok",
-    path: "/tiktok",
+    path: toolPath("tiktok"),
     tone: "rose",
     title: "Content viral TikTok",
     short: "TikTok",
@@ -134,7 +136,7 @@ export const SKILLS = [
   {
     id: "compare",
     type: "compare",
-    path: "/compare",
+    path: toolPath("compare"),
     tone: "steel",
     title: "So sánh đối thủ",
     short: "So sánh",
@@ -145,7 +147,7 @@ export const SKILLS = [
   {
     id: "maps",
     type: "maps",
-    path: "/maps",
+    path: toolPath("maps"),
     tone: "brick",
     title: "Phân tích review Google Maps",
     short: "Review đối thủ",
@@ -156,7 +158,7 @@ export const SKILLS = [
   {
     id: "yelp",
     type: "yelp",
-    path: "/yelp",
+    path: toolPath("yelp"),
     tone: "rose",
     title: "Phân tích review Yelp",
     short: "Review Yelp",
@@ -167,7 +169,7 @@ export const SKILLS = [
   {
     id: "instagram",
     type: "instagram",
-    path: "/instagram",
+    path: toolPath("instagram"),
     tone: "plum",
     title: "Phân tích Instagram đối thủ",
     short: "Instagram",
@@ -178,7 +180,7 @@ export const SKILLS = [
   {
     id: "fanpage",
     type: "fanpage",
-    path: "/fanpage",
+    path: toolPath("fanpage"),
     tone: "blue",
     title: "Phân tích fanpage đối thủ",
     short: "Fanpage",
@@ -189,7 +191,7 @@ export const SKILLS = [
   {
     id: "image",
     type: "image",
-    path: "/image",
+    path: toolPath("image"),
     tone: "plum",
     title: "Tạo ảnh quảng cáo AI",
     short: "Ảnh AI",
@@ -200,7 +202,7 @@ export const SKILLS = [
   {
     id: "schedule",
     type: "plan",
-    path: "/schedule",
+    path: MOVED_TO_SOCIAL.schedule,
     tone: "teal",
     title: "Lên lịch đăng bài",
     short: "Lịch đăng",
@@ -211,7 +213,7 @@ export const SKILLS = [
   {
     id: "livestream",
     type: "livestream",
-    path: "/livestream",
+    path: toolPath("livestream"),
     tone: "olive",
     title: "Kịch bản livestream bán hàng",
     short: "Livestream",
@@ -222,7 +224,7 @@ export const SKILLS = [
   {
     id: "campaign",
     type: "campaign",
-    path: "/campaign",
+    path: toolPath("campaign"),
     tone: "teal",
     title: "Chiến dịch tuần 1 chạm",
     short: "Chiến dịch",
@@ -233,7 +235,7 @@ export const SKILLS = [
   {
     id: "menu",
     type: "menu",
-    path: "/menu",
+    path: toolPath("menu"),
     tone: "mint",
     title: "Viết menu và mô tả món",
     short: "Menu",
@@ -244,7 +246,7 @@ export const SKILLS = [
   {
     id: "review",
     type: "review",
-    path: "/review",
+    path: MOVED_TO_SOCIAL.review,
     tone: "amber",
     title: "Trả lời review khách",
     short: "Trả lời review",
@@ -255,7 +257,7 @@ export const SKILLS = [
   {
     id: "inbox",
     type: "inbox",
-    path: "/inbox",
+    path: MOVED_TO_SOCIAL.inbox,
     tone: "indigo",
     title: "Kịch bản inbox chốt đơn",
     short: "Inbox",
@@ -266,7 +268,7 @@ export const SKILLS = [
   {
     id: "hashtag",
     type: "hashtag",
-    path: "/hashtag",
+    path: toolPath("hashtag"),
     tone: "lime",
     title: "Hashtag và giờ đăng",
     short: "Hashtag",
@@ -277,7 +279,7 @@ export const SKILLS = [
   {
     id: "reel-cut",
     type: "reel-cut",
-    path: "/cut-reels",
+    path: toolPath("cut-reels"),
     tone: "teal",
     title: "Cắt video dài thành Reels",
     short: "Cắt Reels",
@@ -288,7 +290,7 @@ export const SKILLS = [
   {
     id: "dub",
     type: "dub",
-    path: "/dub",
+    path: toolPath("dub"),
     tone: "amber",
     title: "Lồng tiếng và phụ đề",
     short: "Lồng tiếng",
@@ -299,7 +301,7 @@ export const SKILLS = [
   {
     id: "live-recap",
     type: "live-recap",
-    path: "/live-recap",
+    path: toolPath("live-recap"),
     tone: "olive",
     title: "Tóm tắt sau livestream",
     short: "Tóm tắt live",
@@ -310,7 +312,7 @@ export const SKILLS = [
   {
     id: "post-score",
     type: "post-score",
-    path: "/post-score",
+    path: toolPath("post-score"),
     tone: "indigo",
     title: "Chấm điểm bài trước khi đăng",
     short: "Chấm bài",
@@ -321,7 +323,7 @@ export const SKILLS = [
   {
     id: "dish-riddle",
     type: "dish-riddle",
-    path: "/dish-riddle",
+    path: toolPath("dish-riddle"),
     tone: "coral",
     title: "Đố vui đoán món",
     short: "Đoán món",
@@ -332,7 +334,7 @@ export const SKILLS = [
   {
     id: "story-behind",
     type: "story-behind",
-    path: "/story-behind",
+    path: toolPath("story-behind"),
     tone: "mustard",
     title: "Câu chuyện đằng sau công thức",
     short: "Câu chuyện",
@@ -343,7 +345,7 @@ export const SKILLS = [
   {
     id: "weather-post",
     type: "weather-post",
-    path: "/weather-post",
+    path: toolPath("weather-post"),
     tone: "sky",
     title: "Thời tiết hôm nay thành bài đăng",
     short: "Thời tiết",
@@ -354,7 +356,7 @@ export const SKILLS = [
   {
     id: "gbp-post",
     type: "gbp-post",
-    path: "/gbp-post",
+    path: toolPath("gbp-post"),
     tone: "blue",
     title: "Bài đăng Google Business",
     short: "Google Business",
@@ -365,7 +367,7 @@ export const SKILLS = [
   {
     id: "zalo-message",
     type: "zalo-message",
-    path: "/zalo-message",
+    path: toolPath("zalo-message"),
     tone: "blue",
     title: "Tin nhắn Zalo cho khách quen",
     short: "Tin Zalo",
@@ -376,7 +378,7 @@ export const SKILLS = [
   {
     id: "delivery-menu",
     type: "delivery-menu",
-    path: "/delivery-menu",
+    path: toolPath("delivery-menu"),
     tone: "coral",
     title: "Menu cho DoorDash, Uber Eats, Grubhub",
     short: "Menu app giao",
@@ -387,7 +389,7 @@ export const SKILLS = [
   {
     id: "us-occasions",
     type: "us-occasions",
-    path: "/us-occasions",
+    path: toolPath("us-occasions"),
     tone: "blue",
     title: "Lịch dịp lễ và National Food Days",
     short: "Dịp lễ Mỹ",
@@ -398,7 +400,7 @@ export const SKILLS = [
   {
     id: "nextdoor-post",
     type: "nextdoor-post",
-    path: "/nextdoor-post",
+    path: toolPath("nextdoor-post"),
     tone: "mint",
     title: "Bài đăng Nextdoor",
     short: "Nextdoor",
@@ -409,7 +411,7 @@ export const SKILLS = [
   {
     id: "shop-about",
     type: "shop-about",
-    path: "/shop-about",
+    path: toolPath("shop-about"),
     tone: "olive",
     title: "Viết phần giới thiệu quán",
     short: "Giới thiệu quán",
@@ -420,7 +422,7 @@ export const SKILLS = [
   {
     id: "sales-insight",
     type: "sales-insight",
-    path: "/sales-insight",
+    path: toolPath("sales-insight"),
     tone: "mint",
     title: "Đọc file bán hàng ra gợi ý",
     short: "Đọc doanh số",
@@ -431,7 +433,7 @@ export const SKILLS = [
   {
     id: "promo-plan",
     type: "promo-plan",
-    path: "/promo-plan",
+    path: toolPath("promo-plan"),
     tone: "coral",
     title: "Gợi ý khuyến mãi có tính lãi",
     short: "Khuyến mãi",
@@ -442,7 +444,7 @@ export const SKILLS = [
   {
     id: "nearby",
     type: "nearby",
-    path: "/nearby",
+    path: toolPath("nearby"),
     tone: "brick",
     title: "Đối thủ quanh quán",
     short: "Đối thủ quanh quán",
@@ -453,7 +455,7 @@ export const SKILLS = [
   {
     id: "review-compare",
     type: "review-compare",
-    path: "/review-compare",
+    path: toolPath("review-compare"),
     tone: "brick",
     title: "So sánh review nhiều quán",
     short: "So sánh review",
@@ -464,7 +466,7 @@ export const SKILLS = [
   {
     id: "trends",
     type: "trends",
-    path: "/trends",
+    path: toolPath("trends"),
     tone: "blue",
     title: "Nhu cầu tìm kiếm theo khu vực",
     short: "Xu hướng tìm kiếm",
@@ -475,7 +477,7 @@ export const SKILLS = [
   {
     id: "photo-fix",
     type: "photo-fix",
-    path: "/photo-fix",
+    path: toolPath("photo-fix"),
     tone: "teal",
     title: "Chỉnh ảnh món như studio",
     short: "Chỉnh ảnh",
@@ -529,3 +531,17 @@ export const PLATFORMS = { facebook: "Facebook", threads: "Threads", tiktok: "Vi
 export const TONES = ["Chuyên gia, đáng tin", "Hài hước, bắt trend", "Truyền cảm hứng", "Ngắn gọn, đi thẳng vào vấn đề", "Gen Z, trẻ trung"];
 
 export const CLONE_PLATFORMS = { facebook: "Facebook", threads: "Threads", tiktok: "Video ngắn" };
+
+/** Tools whose job moved to Skipli Social or the shared shell (VIRRAL spec §2.1): not listed as Content tools. */
+export const NOT_CONTENT_TOOLS = new Set(["schedule", "inbox", "review", "library", "combos"]);
+
+/** /content/tools tabs, grouped by what the owner wants to get done (VIRRAL spec §3). */
+export const GOALS = [
+  { id: "research", title: "Nghiên cứu", desc: "Xem đối thủ và khu vực đang làm gì hiệu quả.", skills: ["reels", "fanpage", "tiktok", "instagram", "threads", "compare", "nearby", "trends"] },
+  { id: "create", title: "Tạo nội dung", desc: "Bài viết, ảnh, menu và khuyến mãi của riêng quán.", skills: ["write", "clone", "campaign", "image", "photo-fix", "event-banner", "post-score", "dish-riddle", "story-behind", "weather-post", "hashtag", "menu", "delivery-menu", "us-occasions", "nextdoor-post", "zalo-message", "promo-plan", "sales-insight", "menu-board", "qr", "survey"] },
+  { id: "reviews", title: "Review và Google", desc: "Đọc review, so sánh quán, viết cho hồ sơ Google.", skills: ["maps", "yelp", "review-compare", "gbp-post", "shop-about"] },
+  { id: "video", title: "Video", desc: "Video ngắn, cắt Reels, lồng tiếng, livestream.", skills: ["video", "reel-cut", "dub", "livestream", "live-recap"] },
+];
+export const goalOf = (skillId) => GOALS.find((g) => g.skills.includes(skillId));
+/** Every tool that runs inside Content, in goal order. */
+export const CONTENT_TOOLS = GOALS.flatMap((g) => g.skills).map(skillById).filter(Boolean);

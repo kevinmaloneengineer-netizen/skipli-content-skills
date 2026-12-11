@@ -3,14 +3,14 @@ import { api } from "../lib/api.js";
 import { Link, useSearchParams } from "react-router-dom";
 import { Segmented } from "../components/Form.jsx";
 import { StatusBadge } from "../components/JobBits.jsx";
-import SkillArt from "../components/SkillArt.jsx";
-import { CountUp } from "../components/CountUp.jsx";
+import { ToolArt } from "../lib/toolIcons.jsx";
 import { useJobs } from "../context/JobsContext.jsx";
 import { useToast } from "../context/ToastContext.jsx";
 import ConfirmDialog from "../components/ConfirmDialog.jsx";
 import { ACTIVE, SKILLS, skillByType } from "../lib/constants.js";
-import { duration } from "../lib/format.js";
-import { BackLink } from "../components/SkillShell.jsx";
+import { duration, timeOnly, weekdayDate } from "../lib/format.js";
+import PageHeader from "../components/PageHeader.jsx";
+import { CONTENT } from "../lib/routes.js";
 import { businessOf } from "../lib/handoff.js";
 
 /** A picture the run made (photo fix, AI image, video still), for the row thumbnail (the list sends it as `thumb`). */
@@ -19,59 +19,6 @@ const thumbOf = (j) => j.thumb ?? j.photos?.items?.[0]?.file ?? j.images?.items?
 const shopOf = (j) => businessOf(j).trim().replace(/\s+/g, " ").slice(0, 60);
 const shopKey = (name) => name.toLowerCase();
 
-
-/** How the free AI pipeline is holding up: how reels were analysed, how often Groq had to retry. */
-function AiHealth() {
-  const [stats, setStats] = useState(null);
-  useEffect(() => {
-    api("/ai-stats").then(setStats, () => {});
-  }, []);
-  if (!stats || (!stats.watched.total && !stats.groq.jobs)) return null;
-  const pct = (n, total) => (total ? `${Math.round((n / total) * 100)}%` : "0%");
-  const w = stats.watched;
-  return (
-    <section className="ai-health aside-card">
-      <h2>Tình trạng AI</h2>
-      <div className="ai-health-grid">
-        {w.total > 0 && (
-          <div>
-            <b>{pct(w.video, w.total)}</b>
-            <span>reel/video AI xem được cả hình và tiếng</span>
-            <small>{w.video} video · {w.speech} chỉ nghe lời thoại · {w.caption} chỉ có caption · trung bình {w.avgSeconds}s mỗi video</small>
-          </div>
-        )}
-        {stats.groq.jobs > 0 && (
-          <div>
-            <b>{pct(stats.groq.jobs - stats.groq.retried, stats.groq.jobs)}</b>
-            <span>lần gọi AI trả lời ngay lần đầu</span>
-            <small>{stats.groq.retried}/{stats.groq.jobs} lần phải đổi model vì hết lượt, {stats.groq.waited} lần phải chờ</small>
-          </div>
-        )}
-        <div>
-          <b>{stats.failed.total}</b>
-          <span>lần chạy lỗi</span>
-          <small>{stats.failed.rateLimit} lần do hết lượt miễn phí</small>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/** The followed competitors moved to their own page: a pointer to it. */
-function Watchlist() {
-  const [count, setCount] = useState(null);
-  useEffect(() => {
-    api("/watch").then(({ items }) => setCount(items.length), () => setCount(0));
-  }, []);
-  if (!count) return null;
-  return (
-    <section className="watchlist aside-card">
-      <h2>Đang theo dõi đối thủ</h2>
-      <p className="hint">{count} kênh và quán được đọc lại mỗi tuần. Biểu đồ, lịch sử và các lần phân tích nằm ở trang Đối thủ.</p>
-      <Link className="btn small" to="/competitors">Mở trang Đối thủ →</Link>
-    </section>
-  );
-}
 // Jobs the weekly watch records ("watch": new reels, "rating-watch": a place's stars), counted under their skill.
 const WATCH_TYPES = new Set(["watch", "rating-watch"]);
 const ofSkill = (j, type) => j.type === type || (type === "fb-reels" && j.type === "watch") || (type === "maps" && j.type === "rating-watch");
@@ -84,127 +31,7 @@ function dayTitle(ts, today) {
   const diff = Math.round((today - ts) / DAY);
   if (diff === 0) return "Hôm nay";
   if (diff === 1) return "Hôm qua";
-  const d = new Date(ts);
-  const wd = ["Chủ nhật", "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7"][d.getDay()];
-  return `${wd}, ${d.getDate()}/${d.getMonth() + 1}${d.getFullYear() !== new Date(today).getFullYear() ? `/${d.getFullYear()}` : ""}`;
-}
-
-/** Dark summary band: totals and the last 14 days as bars (done vs failed). */
-function Overview({ jobs }) {
-  const today = dayStart(new Date());
-  const days = Array.from({ length: 14 }, (_, i) => today - (13 - i) * DAY);
-  const [hover, setHover] = useState(-1);
-  const per = days.map((d) => {
-    const list = jobs.filter((j) => dayStart(new Date(j.createdAt)) === d);
-    const count = (st) => list.filter((j) => j.status === st).length;
-    const bySkill = {};
-    for (const j of list) {
-      const name = WATCH_TYPES.has(j.type) ? "Theo dõi đối thủ" : skillByType(j.type)?.short ?? j.type;
-      bySkill[name] = (bySkill[name] ?? 0) + 1;
-    }
-    return {
-      d, total: list.length, done: count("done"), failed: count("failed"), canceled: count("canceled"), other: list.length - count("done"),
-      top: Object.entries(bySkill).sort((a, b) => b[1] - a[1]).slice(0, 3),
-      minutes: Math.round(list.reduce((a, j) => a + secondsOf(j), 0) / 60),
-    };
-  });
-  /** Bar click: scroll the list to that day. */
-  const goTo = (d) => document.getElementById(`day-${d}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
-  const max = Math.max(1, ...per.map((p) => p.done + p.other));
-  const finished = jobs.filter((j) => j.status === "done" || j.status === "failed");
-  const ok = finished.length ? Math.round((finished.filter((j) => j.status === "done").length / finished.length) * 100) : 0;
-  const week = jobs.filter((j) => Date.parse(j.createdAt) >= today - 6 * DAY).length;
-  const minutes = Math.round(jobs.reduce((a, j) => a + secondsOf(j), 0) / 60);
-  return (
-    <section className="hist-hero">
-      <div className="hist-hero-text">
-        <span className="hist-kicker">Lịch sử</span>
-        <h1>Mọi việc AI đã làm cho bạn</h1>
-        <p>Kết quả được lưu lại. Bấm vào để xem, chạy lại hoặc viết tiếp.</p>
-      </div>
-      <div className="hist-stats">
-        <div><b><CountUp value={jobs.length} /></b><span>lần chạy</span></div>
-        <div><b><CountUp value={week} /></b><span>trong 7 ngày</span></div>
-        <div><b><CountUp value={ok} suffix="%" /></b><span>thành công</span></div>
-        <div><b><CountUp value={minutes} /></b><span>phút AI làm việc</span></div>
-      </div>
-      <div className="hist-legend" aria-hidden="true">
-        <span>Số lần chạy mỗi ngày, 14 ngày qua</span>
-        <span><i className="k-done" />Hoàn tất</span>
-        <span><i className="k-fail" />Lỗi hoặc huỷ</span>
-        <span><i className="k-today" />Hôm nay</span>
-      </div>
-      <div className={hover >= 0 ? "hist-chart is-hovering" : "hist-chart"} aria-label="Số lần chạy 14 ngày qua" onMouseLeave={() => setHover(-1)}>
-        {per.map((p, i) => (
-          <button
-            type="button"
-            key={p.d}
-            className={[p.d === today && "is-today", hover === i && "is-hover"].filter(Boolean).join(" ") || undefined}
-            onMouseEnter={() => setHover(i)}
-            onFocus={() => setHover(i)}
-            onBlur={() => setHover(-1)}
-            onClick={() => p.total && goTo(p.d)}
-            aria-label={`${dayTitle(p.d, today)}: ${p.done} xong, ${p.other} lỗi hoặc huỷ`}
-          >
-            <b>{p.total || ""}</b>
-            <span className="hist-bar" style={{ "--h": p.total / max, "--f": p.total ? `${(p.other / p.total) * 100}%` : "0%", animationDelay: `${i * 30}ms` }} />
-            <small>{i % 2 === 1 || p.d === today ? new Date(p.d).getDate() : ""}</small>
-            {hover === i && (
-              <span className={["hist-tip", i < 3 && "at-left", i > 10 && "at-right"].filter(Boolean).join(" ")} role="tooltip">
-                <strong>{dayTitle(p.d, today)}{dayTitle(p.d, today).startsWith("Hôm") ? `, ${new Date(p.d).getDate()}/${new Date(p.d).getMonth() + 1}` : ""}</strong>
-                {p.total ? (
-                  <>
-                    <span className="hist-tip-big"><em>{p.total}</em> lần chạy{p.minutes ? ` · ${p.minutes} phút` : ""}</span>
-                    <span className="hist-tip-bar" aria-hidden="true">
-                      <i style={{ flex: p.done }} className="k-done" />
-                      {p.failed > 0 && <i style={{ flex: p.failed }} className="k-fail" />}
-                      {p.canceled > 0 && <i style={{ flex: p.canceled }} className="k-cancel" />}
-                    </span>
-                    <span className="hist-tip-rows">
-                      <span><i className="k-done" />Hoàn tất<b>{p.done}</b></span>
-                      {p.failed > 0 && <span><i className="k-fail" />Lỗi<b>{p.failed}</b></span>}
-                      {p.canceled > 0 && <span><i className="k-cancel" />Huỷ<b>{p.canceled}</b></span>}
-                    </span>
-                    {p.top.length > 0 && <span className="hist-tip-top">Dùng nhiều: {p.top.map(([n, c]) => `${n} (${c})`).join(", ")}</span>}
-                    <small className="hist-tip-hint">Bấm để xem danh sách ngày này</small>
-                  </>
-                ) : (
-                  <span className="hist-tip-empty">Không có lần chạy nào</span>
-                )}
-              </span>
-            )}
-          </button>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-/** Skills used the most, as a clickable ranking (sets the skill filter). */
-function TopSkills({ jobs, onPick, active }) {
-  const counts = SKILLS.filter((s) => s.type)
-    .map((s) => ({ s, n: jobs.filter((j) => ofSkill(j, s.type)).length }))
-    .filter((x) => x.n)
-    .sort((a, b) => b.n - a.n)
-    .slice(0, 5);
-  if (!counts.length) return null;
-  const max = counts[0].n;
-  return (
-    <section className="aside-card hist-top">
-      <h2>Dùng nhiều nhất</h2>
-      <ol>
-        {counts.map(({ s, n }) => (
-          <li key={s.type} data-tone={s.tone}>
-            <button type="button" className={active === s.type ? "on" : undefined} onClick={() => onPick(active === s.type ? "" : s.type)}>
-              <span className="hist-top-name">{s.short}</span>
-              <b>{n}</b>
-              <i><em style={{ width: `${(n / max) * 100}%` }} /></i>
-            </button>
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
+  return weekdayDate(new Date(ts).toISOString());
 }
 
 function HistoryRow({ job }) {
@@ -213,7 +40,7 @@ function HistoryRow({ job }) {
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState(false);
   const skill = skillByType(job.type);
-  const time = new Date(job.createdAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+  const time = timeOnly(job.createdAt);
   const secs = secondsOf(job);
   // The server refuses to delete a run that is still going; watch rows belong to the watchlist.
   const deletable = !WATCH_TYPES.has(job.type) && !["queued", "running"].includes(job.status);
@@ -231,11 +58,11 @@ function HistoryRow({ job }) {
   return (
     <>
     <div className={deletable ? "hist-row has-del" : "hist-row"} data-tone={skill?.tone} data-status={job.status}>
-      <Link className="hist-open" to={`/jobs/${job.id}`}>
+      <Link className="hist-open" to={`/content/runs/${job.id}`}>
         {thumbOf(job) ? (
           <span className="hist-thumb is-photo" aria-hidden="true"><img src={`/media/images/${thumbOf(job)}`} alt="" loading="lazy" /></span>
         ) : (
-          <span className="hist-thumb" aria-hidden="true"><SkillArt id={skill?.id} /></span>
+          <ToolArt id={skill?.id} size="hist" />
         )}
         <span className="hist-row-main">
           <span className="hist-row-skill">{WATCH_TYPES.has(job.type) ? "Theo dõi đối thủ" : skill?.short}{shopOf(job) && <em className="hist-row-shop">{shopOf(job)}</em>}</span>
@@ -303,8 +130,7 @@ export default function HistoryPage() {
 
   return (
     <div className="hist">
-      <BackLink />
-      <Overview jobs={jobs} />
+      <PageHeader crumbs={[{ to: CONTENT, label: "Content" }, { label: "Lịch sử" }]} title="Lịch sử" description="Mọi kết quả AI đã làm cho bạn. Bấm vào để xem, chạy lại hoặc biến thành bài đăng." />
       <div className="hist-layout">
         <div className="hist-main">
           <div className="hist-tools">
@@ -345,11 +171,6 @@ export default function HistoryPage() {
             </section>
           ))}
         </div>
-        <aside className="hist-aside">
-          <TopSkills jobs={jobs} onPick={setType} active={type} />
-          <AiHealth />
-          <Watchlist />
-        </aside>
       </div>
     </div>
   );

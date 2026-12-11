@@ -5,14 +5,13 @@ import { useJobs } from "../context/JobsContext.jsx";
 import { api } from "../lib/api.js";
 import { STATUS } from "../lib/constants.js";
 import Markdown from "./Markdown.jsx";
-import Mascot from "./Mascot.jsx";
+import { Sparkles, X } from "lucide-react";
 
 const KEY = "assistant-chat";
-const NUDGES = ["Xin chào! Cần mình giúp gì không? 👋", "Bí ý tưởng? Hỏi mình nhé 💡", "Nhờ mình viết bài hay quét đối thủ nè ✍️", "Chưa biết dùng công cụ nào? Hỏi mình 🙌"];
 const HELLO = { role: "assistant", content: "Chào bạn! Mình là **Trợ lý Skipli**. Hỏi mình cách dùng công cụ nào, xin ý tưởng content, hoặc nhờ mình chạy giúp, ví dụ *\"quét kênh facebook.com/tenkenh\"*." };
 
 function suggestions(path) {
-  if (path.startsWith("/jobs/")) return ["Tóm tắt kết quả này giúp mình", "Mình nên làm gì tiếp theo?", "Viết 3 bài từ kết quả này"];
+  if (path.startsWith("/content/runs/")) return ["Tóm tắt kết quả này giúp mình", "Mình nên làm gì tiếp theo?", "Viết 3 bài từ kết quả này"];
   if (path === "/fb" || path === "/fanpage") return ["Công cụ này chạy thế nào?", "Quét kênh nào thì có ích?"];
   return ["Web này làm được những gì?", "Gợi ý content tuần này cho quán lẩu", "Viết 3 bài Facebook cho quán cà phê"];
 }
@@ -36,7 +35,7 @@ function ActionCard({ action, onRun }) {
       </dl>
       {action.error && <p className="ai-action-err">{action.error}</p>}
       {action.jobId ? (
-        <Link className="btn small primary" to={`/jobs/${action.jobId}`}>{job ? `${STATUS[job.status]} · Xem kết quả →` : "Xem kết quả →"}</Link>
+        <Link className="btn small primary" to={`/content/runs/${action.jobId}`}>{job ? `${STATUS[job.status]} · Xem kết quả →` : "Xem kết quả →"}</Link>
       ) : (
         <div className="ai-action-btns">
           {action.valid && <button type="button" className="btn small primary" disabled={action.busy} onClick={onRun}>{action.busy ? "Đang tạo…" : "Chạy"}</button>}
@@ -60,71 +59,6 @@ export default function ChatWidget() {
   });
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
-  const [hover, setHover] = useState(false);
-  const [cheer, setCheer] = useState(false);
-  const [nudge, setNudge] = useState(false);
-
-  const celebrate = () => {
-    setCheer(true);
-    setTimeout(() => setCheer(false), 1800);
-  };
-
-  // Standing still it reads as decoration, so while closed it waves now and then and a speech
-  // bubble pops up with a rotating line (first after 3s, then every 30s) until the chat is opened once.
-  const [selfWave, setSelfWave] = useState(false);
-  const [line, setLine] = useState(-1);
-  useEffect(() => {
-    if (open) return;
-    let t;
-    const loop = () => {
-      t = setTimeout(() => {
-        setSelfWave(true);
-        t = setTimeout(() => {
-          setSelfWave(false);
-          loop();
-        }, 1600);
-      }, 7000 + Math.random() * 4000);
-    };
-    loop();
-    return () => clearTimeout(t);
-  }, [open]);
-  useEffect(() => {
-    let seen = false;
-    try {
-      seen = !!sessionStorage.getItem("assistant-nudged");
-    } catch {
-      /* storage blocked */
-    }
-    if (open || seen) return;
-    let hide;
-    const show = () => {
-      setLine((n) => n + 1);
-      setNudge(true);
-      setSelfWave(true);
-      hide = setTimeout(() => {
-        setNudge(false);
-        setSelfWave(false);
-      }, 7000);
-    };
-    const first = setTimeout(show, 3000);
-    const every = setInterval(show, 25000);
-    return () => {
-      clearTimeout(first);
-      clearInterval(every);
-      clearTimeout(hide);
-    };
-  }, [open]);
-  useEffect(() => {
-    if (open) {
-      setNudge(false);
-      try {
-        sessionStorage.setItem("assistant-nudged", "1");
-      } catch {
-        /* storage blocked */
-      }
-    }
-  }, [open]);
-  const mood = busy ? "think" : cheer ? "happy" : hover || selfWave ? "wave" : "idle";
   const list = useRef(null);
   const input = useRef(null);
 
@@ -166,7 +100,6 @@ export default function ChatWidget() {
       const { job } = await api("/jobs", { method: "POST", body: { type: a.type, input: a.input } });
       track(job);
       setMsgs((m) => m.map((x, k) => (k === i ? { ...x, action: { ...a, busy: false, jobId: job.id } } : x)));
-      celebrate();
     } catch (e) {
       setMsgs((m) => m.map((x, k) => (k === i ? { ...x, action: { ...a, busy: false, valid: false, error: e.message } } : x)));
     }
@@ -174,22 +107,17 @@ export default function ChatWidget() {
 
   return (
     <>
-      {nudge && !open && (
-        <button type="button" key={line} className="ai-nudge" onClick={() => setOpen(true)}>
-          {NUDGES[line % NUDGES.length]}
-        </button>
-      )}
-      <button type="button" className={open ? "ai-fab open" : "ai-fab"} onClick={() => setOpen((v) => !v)} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} aria-label={open ? "Đóng trợ lý" : "Mở trợ lý"} aria-expanded={open}>
-        <span className="ai-fab-glow" aria-hidden="true" />
-        <Mascot mood={open && !busy && !cheer ? (hover ? "wave" : "idle") : mood} size={112} />
-        {open && <span className="ai-fab-x" aria-hidden="true">×</span>}
+      {/* Virral shell (§2): one plain "Ask Skipli" launcher, no mascot or nudges. */}
+      <button type="button" className={open ? "vx-ask open" : "vx-ask"} onClick={() => setOpen((v) => !v)} aria-label={open ? "Đóng trợ lý" : "Hỏi Skipli"} aria-expanded={open}>
+        {open ? <X size={16} aria-hidden="true" /> : <Sparkles size={16} aria-hidden="true" />}
+        <span>{open ? "Đóng" : "Hỏi Skipli"}</span>
       </button>
       {open && (
-        <section className="ai-panel" role="dialog" aria-label="Trợ lý Skipli">
+        <section className="ai-panel" role="dialog" aria-label="Hỏi Skipli">
           <header className="ai-head">
-            <span className="ai-avatar"><Mascot mood={mood} size={52} /></span>
+            <span className="ai-avatar"><Sparkles size={18} aria-hidden="true" /></span>
             <span className="ai-head-text">
-              <b>Trợ lý Skipli</b>
+              <b>Hỏi Skipli</b>
               <small>{busy ? "Đang suy nghĩ…" : "Hỏi về sản phẩm hoặc nhờ chạy công cụ"}</small>
             </span>
             <button type="button" className="ai-new" onClick={() => setMsgs([HELLO])} title="Cuộc trò chuyện mới">Mới</button>
@@ -203,7 +131,7 @@ export default function ChatWidget() {
               </div>
             ))}
             {busy && (
-              <div className="ai-msg assistant ai-thinking"><Mascot mood="think" size={40} /><span className="ai-typing"><i /><i /><i /></span></div>
+              <div className="ai-msg assistant ai-thinking"><span className="ai-typing"><i /><i /><i /></span></div>
             )}
           </div>
           {msgs.length <= 2 && !busy && (

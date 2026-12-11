@@ -91,7 +91,7 @@ function Errors() {
             </button>
             {open === e.id && (
               <div className="admin-error-more">
-                {e.jobId && <a href={`/jobs/${e.jobId}`}>Mở tác vụ →</a>}
+                {e.jobId && <a href={`/content/runs/${e.jobId}`}>Mở tác vụ →</a>}
                 {e.stack && <pre>{e.stack}</pre>}
               </div>
             )}

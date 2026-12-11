@@ -8,9 +8,11 @@ import FanpageResult from "../components/FanpageResult.jsx";
 import MapsResult from "../components/MapsResult.jsx";
 import CompareResult from "../components/CompareResult.jsx";
 import ReelsResult from "../components/ReelsResult.jsx";
-import { BackLink } from "../components/SkillShell.jsx";
+import PageHeader from "../components/PageHeader.jsx";
+import { Send } from "lucide-react";
+import { ToolIcon } from "../lib/toolIcons.jsx";
+import { CONTENT, markRunOpened, turnIntoPost } from "../lib/routes.js";
 import { JobHistory, StatusBadge } from "../components/JobBits.jsx";
-import SkillArt from "../components/SkillArt.jsx";
 import Markdown from "../components/Markdown.jsx";
 import Waiting from "../components/Waiting.jsx";
 import { useJobs } from "../context/JobsContext.jsx";
@@ -18,13 +20,11 @@ import { useCopy, useToast } from "../context/ToastContext.jsx";
 import { api } from "../lib/api.js";
 import { crop, loadImage, upload } from "../lib/image.js";
 import { ACTIVE, CLONE_PLATFORMS, PLATFORMS, skillByType } from "../lib/constants.js";
-import { ago, duration } from "../lib/format.js";
+import { ago, dateTime, duration } from "../lib/format.js";
 import { PILLARS, splitLivestream, splitVariants, toPlainText } from "../lib/text.js";
 import PhotoResult from "../components/PhotoResult.jsx";
 import { accepts } from "../lib/drop.js";
 import ComboResult from "../components/ComboResult.jsx";
-import FacebookPost from "../components/FacebookPost.jsx";
-import { useAuth } from "../components/AuthGate.jsx";
 import PhoneGate, { usePhoneGate } from "../components/PhoneGate.jsx";
 import MapLinkField, { MapPreview } from "../components/MapLinkField.jsx";
 import TemplateTexts from "../components/TemplateTexts.jsx";
@@ -138,9 +138,6 @@ function RewriteBar({ body, rewritten, onChange }) {
 
 function Variants({ job, onSave, prefix, edits, setEdits }) {
   const copy = useCopy();
-  const { facebook } = useAuth();
-  const [posting, setPosting] = useState(null); // the text being posted to a Facebook Page
-  const [posts, setPosts] = useState(job.fbPosts ?? []);
   const { variants, intro, rest } = splitVariants(job.result, prefix);
   if (!variants.length) return <Markdown className="card md">{job.result}</Markdown>;
   const name = job.input?.topic ?? job.input?.business ?? job.title;
@@ -154,13 +151,6 @@ function Variants({ job, onSave, prefix, edits, setEdits }) {
   return (
     <>
       {intro && <Markdown className="card md notes lead">{intro}</Markdown>}
-      {posts.length > 0 && (
-        <div className="card fb-posted">
-          <b>Đã đăng lên Fanpage</b>
-          <ul>{posts.map((p) => <li key={p.postId}><a href={p.url} target="_blank" rel="noopener noreferrer">{p.pageName}{p.scheduled ? " (hẹn giờ)" : ""}</a> · {ago(p.at)}</li>)}</ul>
-        </div>
-      )}
-      {posting != null && <FacebookPost text={posting} jobId={job.id} onClose={() => setPosting(null)} onPosted={(out) => setPosts((list) => [...list, { postId: out.id, url: out.url, pageName: out.pageName, scheduled: out.scheduled, at: new Date().toISOString() }])} />}
       <div className="variants">
         {variants.map((v, i) => {
           const body = rewritten[i] != null ? fillBlanks(rewritten[i], edits?.fills) : v.body;
@@ -171,7 +161,7 @@ function Variants({ job, onSave, prefix, edits, setEdits }) {
                 <div className="actions">
                   <button className="btn small" onClick={() => copy(toPlainText(body))}><CopyIcon />Sao chép</button>
                   {onSave && <button className="btn small" onClick={() => onSave(`${name} · ${v.title}`, toPlainText(body))}><SaveIcon />Lưu</button>}
-                  {facebook && !job.sample && <button className="btn small fb-btn" onClick={() => setPosting(toPlainText(body))}>Đăng Fanpage</button>}
+                  {!job.sample && <a className="btn small primary" href={turnIntoPost(job.id, i)}>Biến thành bài đăng</a>}
                 </div>
               </div>
               <Markdown key={body}>{body}</Markdown>
@@ -443,7 +433,7 @@ function Restyle({ job }) {
     try {
       const body = { layout: pick, ratio, texts, tagline, ...(pick === "map" ? { mapLink } : {}), ...(OFFER_TEMPLATES.has(pick) ? { offer } : {}), ...(DISH_TEMPLATES[pick] ? { dishes } : {}) };
       const { job: fresh } = await api(`/jobs/${job.id}/restyle`, { method: "POST", body });
-      navigate(`/jobs/${fresh.id}`);
+      navigate(`/content/runs/${fresh.id}`);
     } catch (e) {
       toast(e.message, { kind: "error" });
       setBusy(false);
@@ -553,7 +543,7 @@ function FollowButton({ url, place = null }) {
     try {
       await api("/watch", { method: "POST", body: { url, ...(place ? { name: place } : {}) } });
       setState("on");
-      toast(place ? "Đã theo dõi. Mỗi tuần hệ thống xem lại số sao và đánh giá mới của quán, có đánh giá mới sẽ báo ở chuông." : "Đã theo dõi. Mỗi tuần hệ thống kiểm tra lại kênh, có reel mới hay viral sẽ báo ở chuông.", { to: "/history" });
+      toast(place ? "Đã theo dõi. Mỗi tuần hệ thống xem lại số sao và đánh giá mới của quán, có đánh giá mới sẽ báo ở chuông." : "Đã theo dõi. Mỗi tuần hệ thống kiểm tra lại kênh, có reel mới hay viral sẽ báo ở chuông.", { to: "/content/history" });
     } catch (e) {
       setState("idle");
       toast(e.message, { kind: "error" });
@@ -731,6 +721,7 @@ export default function JobPage() {
     );
   }
   if (!job || job.id !== id) return null;
+  if (job.status === "done") markRunOpened(job.id);
 
   const skill = skillByType(job.type);
 
@@ -748,7 +739,7 @@ export default function JobPage() {
         method: "POST",
         body: { kind: "saved", title, body, platform: job.input?.platform ?? (job.type === "threads" ? "threads" : "facebook"), tags: [skill?.short ?? ""], sourceJobId: job.id },
       });
-      toast("Đã lưu vào thư viện", { to: "/library?kind=saved" });
+      toast("Đã lưu vào thư viện", { to: `${CONTENT}/library?kind=saved` });
     });
 
   const cancel = () => act(async () => {
@@ -758,13 +749,13 @@ export default function JobPage() {
   const retry = () => act(async () => {
     const { job: fresh } = await api(`/jobs/${job.id}/retry`, { method: "POST" });
     track(fresh);
-    navigate(`/jobs/${fresh.id}`);
+    navigate(`/content/runs/${fresh.id}`);
   });
   const remove = () => act(async () => {
     if (!window.confirm("Xoá kết quả này?")) return;
     await api(`/jobs/${job.id}`, { method: "DELETE" });
     refresh();
-    navigate(skill?.path ?? "/");
+    navigate(`${CONTENT}/history`);
   });
 
   const rows = inputRows(job);
@@ -776,27 +767,24 @@ export default function JobPage() {
   const channel = (job.type === "fb-reels" && job.input?.mode === "channel") || job.type === "fanpage";
   const next = done
     ? [
-        ["fb-reels", "threads", "fanpage", "tiktok", "maps", "yelp", "instagram", "compare", "watch", "nearby", "review-compare", "trends"].includes(job.type) && { to: `/write?ref=${job.id}`, label: "Viết content từ kết quả này", hint: "AI viết bài theo đúng những gì đang hiệu quả", primary: true },
-        job.type === "nearby" && { to: "/review-compare", label: "So sánh review các đối thủ này", hint: "Dán link 2 đến 4 quán trong bảng để xem khách chê, khen gì" },
-        job.type === "trends" && { to: "/us-occasions", label: "Lên lịch dịp lễ cho các món này", hint: "Ngày lễ và National Food Days sắp tới" },
-        job.type === "rating-watch" && { to: "/review", label: "Trả lời review khách", hint: "Soạn câu trả lời cho các đánh giá ít sao", primary: true },
-        channel && { to: `/clone?url=${url}`, label: "Nhân bản kênh này", hint: "Viết hàng loạt bài mới học từ kênh này" },
-        job.type === "fb-reels" && job.input?.mode === "channel" && { to: `/fanpage?url=${url}`, label: "Phân tích fanpage này", hint: "Ngày giờ đăng, độ dài video, chủ đề ăn khách" },
-        (job.type === "maps" || job.type === "yelp") && { to: `/review?from=${job.id}`, label: "Trả lời các điểm khách chê", hint: "Điền sẵn những điểm khách hay chê trong báo cáo" },
-        (job.type === "maps" || job.type === "yelp") && { to: `/gbp-post?from=${job.id}`, label: "Bài Google Business từ điểm được khen", hint: "Khoe đúng những gì khách khen nhiều nhất" },
+        ["fb-reels", "threads", "fanpage", "tiktok", "maps", "yelp", "instagram", "compare", "watch", "nearby", "review-compare", "trends"].includes(job.type) && { to: `${CONTENT}/tools/write?ref=${job.id}`, label: "Viết content từ kết quả này", hint: "AI viết bài theo đúng những gì đang hiệu quả", primary: true },
+        job.type === "nearby" && { to: `${CONTENT}/tools/review-compare`, label: "So sánh review các đối thủ này", hint: "Dán link 2 đến 4 quán trong bảng để xem khách chê, khen gì" },
+        job.type === "trends" && { to: `${CONTENT}/tools/us-occasions`, label: "Lên lịch dịp lễ cho các món này", hint: "Ngày lễ và National Food Days sắp tới" },
+        channel && { to: `${CONTENT}/tools/clone?url=${url}`, label: "Nhân bản kênh này", hint: "Viết hàng loạt bài mới học từ kênh này" },
+        job.type === "fb-reels" && job.input?.mode === "channel" && { to: `${CONTENT}/tools/fanpage?url=${url}`, label: "Phân tích fanpage này", hint: "Ngày giờ đăng, độ dài video, chủ đề ăn khách" },
+        (job.type === "maps" || job.type === "yelp") && { to: `${CONTENT}/tools/gbp-post?from=${job.id}`, label: "Bài Google Business từ điểm được khen", hint: "Khoe đúng những gì khách khen nhiều nhất" },
         // Writing results: carry the post on to a video, pictures, a score, the Google profile.
-        WRITTEN.has(job.type) && { to: `/video?from=${job.id}`, label: "Dựng video từ bài này", hint: "Bài viết thành kịch bản có giọng đọc và phụ đề" },
-        WRITTEN.has(job.type) && { to: `/image?from=${job.id}`, label: "Vẽ ảnh cho bài này", hint: "Ảnh quảng cáo theo đúng nội dung bài" },
-        WRITTEN.has(job.type) && job.type !== "post-score" && { to: `/post-score?from=${job.id}`, label: "Chấm điểm bài này", hint: "Xem chỗ cần sửa trước khi đăng" },
-        WRITTEN.has(job.type) && job.type !== "gbp-post" && { to: `/gbp-post?from=${job.id}`, label: "Đăng lên Google Business", hint: "Viết lại cho hồ sơ Google Maps của quán" },
+        WRITTEN.has(job.type) && { to: `${CONTENT}/tools/video?from=${job.id}`, label: "Dựng video từ bài này", hint: "Bài viết thành kịch bản có giọng đọc và phụ đề" },
+        WRITTEN.has(job.type) && { to: `${CONTENT}/tools/image?from=${job.id}`, label: "Vẽ ảnh cho bài này", hint: "Ảnh quảng cáo theo đúng nội dung bài" },
+        WRITTEN.has(job.type) && job.type !== "post-score" && { to: `${CONTENT}/tools/post-score?from=${job.id}`, label: "Chấm điểm bài này", hint: "Xem chỗ cần sửa trước khi đăng" },
+        WRITTEN.has(job.type) && job.type !== "gbp-post" && { to: `${CONTENT}/tools/gbp-post?from=${job.id}`, label: "Đăng lên Google Business", hint: "Viết lại cho hồ sơ Google Maps của quán" },
         // A fixed dish photo: straight into a slideshow, a riddle, a Google post.
-        job.type === "photo-fix" && { to: `/video?from=${job.id}`, label: "Làm video trình chiếu với ảnh này", hint: "Ảnh đã chỉnh vào thẳng video", primary: true },
-        job.type === "photo-fix" && { to: `/dish-riddle?from=${job.id}`, label: "Làm bài đố đoán món", hint: "Dùng ảnh đã chỉnh, khách bình luận đoán món" },
-        job.type === "photo-fix" && { to: `/gbp-post?from=${job.id}`, label: "Bài Google Business cho món này", hint: "Gắn kèm ảnh vừa chỉnh khi đăng" },
-        job.type === "instagram" && { to: "/hashtag", label: "Gợi ý hashtag cho kênh của bạn", hint: "Bộ hashtag theo khu vực và giờ đăng" },
-        job.type === "menu" && { to: "/hashtag", label: "Gợi ý hashtag cho các món", hint: "Bộ hashtag theo khu vực và giờ đăng" },
-        job.type === "inbox" && { to: "/review", label: "Trả lời review khách", hint: "Giữ chân khách sau khi mua" },
-        !["video", "review", "inbox", "hashtag", "photo-fix", "combo", ...WRITTEN].includes(job.type) && { to: "/video", label: "Làm video từ ý tưởng này", hint: "Video ngắn có giọng đọc và phụ đề" },
+        job.type === "photo-fix" && { to: `${CONTENT}/tools/video?from=${job.id}`, label: "Làm video trình chiếu với ảnh này", hint: "Ảnh đã chỉnh vào thẳng video", primary: true },
+        job.type === "photo-fix" && { to: `${CONTENT}/tools/dish-riddle?from=${job.id}`, label: "Làm bài đố đoán món", hint: "Dùng ảnh đã chỉnh, khách bình luận đoán món" },
+        job.type === "photo-fix" && { to: `${CONTENT}/tools/gbp-post?from=${job.id}`, label: "Bài Google Business cho món này", hint: "Gắn kèm ảnh vừa chỉnh khi đăng" },
+        job.type === "instagram" && { to: `${CONTENT}/tools/hashtag`, label: "Gợi ý hashtag cho kênh của bạn", hint: "Bộ hashtag theo khu vực và giờ đăng" },
+        job.type === "menu" && { to: `${CONTENT}/tools/hashtag`, label: "Gợi ý hashtag cho các món", hint: "Bộ hashtag theo khu vực và giờ đăng" },
+        !["video", "review", "inbox", "hashtag", "photo-fix", "combo", ...WRITTEN].includes(job.type) && { to: `${CONTENT}/tools/video`, label: "Làm video từ ý tưởng này", hint: "Video ngắn có giọng đọc và phụ đề" },
       ].filter(Boolean)
     : [];
   const full = job.type === "clone" || job.type === "image" || job.type === "photo-fix";
@@ -805,22 +793,26 @@ export default function JobPage() {
 
   return (
     <div className={full ? "job-page full" : "job-page"} data-tone={skill?.tone}>
-      <BackLink to={skill?.path ?? "/"}>{skill?.title ?? "Quay lại"}</BackLink>
-      <header className="job-hero detail-head">
-        <div className="job-hero-text">
-          {skill && <span className="skill-tag">{skill.title}</span>}
-          <h1>{job.title}</h1>
-          <div className="detail-meta">
+      <PageHeader
+        crumbs={[{ to: CONTENT, label: "Content" }, { to: `${CONTENT}/history`, label: "Lịch sử" }, { label: job.title }]}
+        title={job.title}
+        icon={skill && <ToolIcon id={skill.id} size={20} />}
+        meta={
+          <>
             <StatusBadge status={job.status} />
-            <span>Tạo {ago(job.createdAt)}</span>
-            {job.finishedAt && job.startedAt && <span>Chạy trong {duration(job.startedAt, job.finishedAt)}</span>}
-            {job.usage?.total_tokens > 0 && <span>{job.usage.total_tokens.toLocaleString("vi-VN")} token</span>}
-          </div>
-        </div>
-        <div className="job-hero-art" aria-hidden="true">
-          <SkillArt id={skill?.id} />
-        </div>
-      </header>
+            {skill && <Link className="vx-chip" to={skill.path}>{skill.title}</Link>}
+            <span className="vx-chip">{dateTime(job.createdAt)}</span>
+            {job.finishedAt && job.startedAt && <span className="vx-chip">Chạy trong {duration(job.startedAt, job.finishedAt)}</span>}
+          </>
+        }
+        actions={
+          <>
+            {done && !locked && !job.sample && job.type !== "combo" && <a className="btn primary" href={turnIntoPost(job.id)}><Send size={16} aria-hidden="true" />Biến thành bài đăng</a>}
+            {canCopy && <button className="btn" onClick={() => saveToLibrary(job.title, shown.result)}><SaveIcon />Lưu vào Thư viện</button>}
+            {!ACTIVE.has(job.status) && <button className="btn" onClick={retry}><RetryIcon />Chạy lại</button>}
+          </>
+        }
+      />
       {job.notice && <div className="notice" role="status">{job.notice}</div>}
       {job.status === "done" && <FactCheck check={job.factCheck} />}
 
@@ -840,15 +832,11 @@ export default function JobPage() {
             <h2>Thao tác</h2>
             <div className="job-actions actions">
               {canCopy && <button className="btn" onClick={() => copy(toPlainText(shown.result))}><CopyIcon />Sao chép</button>}
-              {canCopy && <button className="btn" onClick={() => saveToLibrary(job.title, shown.result)} title="Lưu vào thư viện"><SaveIcon />Lưu</button>}
               {done && !locked && job.type !== "combo" && <button className="btn" onClick={() => window.print()} title="Lưu báo cáo thành PDF hoặc in ra">⤓ Tải PDF</button>}
               {ACTIVE.has(job.status) ? (
                 <button className="btn danger" onClick={cancel}>Huỷ</button>
               ) : (
-                <>
-                  <button className="btn" onClick={retry}><RetryIcon />Chạy lại</button>
-                  <button className="btn danger" onClick={remove}>Xoá</button>
-                </>
+                <button className="btn danger" onClick={remove}>Xoá</button>
               )}
             </div>
           </section>

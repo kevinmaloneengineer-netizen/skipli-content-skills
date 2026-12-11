@@ -65,6 +65,7 @@ export const publicUser = (u) =>
     fbPages: (u.fbPages ?? []).map(({ id, name, picture }) => ({ id, name, picture })), // connected Facebook Pages (never their tokens)
     phoneVerified: !!u.phone, // "Mở khoá kết quả" (server/phone.mjs): phone confirmed by SMS
     leadDone: !!u.lead, // …and the restaurant details given
+    restaurant: u.lead?.restaurant ?? "", // shown under the name in the Virral sidebar footer
     createdAt: u.createdAt,
   };
 /** Not confirmed yet: an account made before sign-ups waited for their code (cleaned up after a day). */

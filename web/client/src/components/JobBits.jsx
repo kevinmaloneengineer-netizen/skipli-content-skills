@@ -32,7 +32,7 @@ function JobTime({ job }) {
 export function JobRow({ job, showSkill = false }) {
   const skill = skillByType(job.type);
   return (
-    <Link className="job-row" to={`/jobs/${job.id}`} data-tone={skill?.tone}>
+    <Link className="job-row" to={`/content/runs/${job.id}`} data-tone={skill?.tone}>
       <span className="job-dot" aria-hidden="true" />
       <span className="job-main">
         <span className="job-title">{job.title}</span>
@@ -55,7 +55,7 @@ export function JobHistory({ type, limit = 5, compact = false }) {
     <section className={compact ? "recent compact" : "recent"}>
       <div className="section-head">
         <h2>Lần chạy gần đây</h2>
-        {all.length > limit && <Link to={`/history?type=${type}`}>{compact ? `Tất cả (${all.length})` : `Xem tất cả (${all.length})`} →</Link>}
+        {all.length > limit && <Link to={`/content/history?type=${type}`}>{compact ? `Tất cả (${all.length})` : `Xem tất cả (${all.length})`} →</Link>}
       </div>
       <div className="job-list">
         {loaded && all.length === 0 && <div className="empty">Chưa có lần chạy nào. Kết quả sẽ hiện ở đây.</div>}

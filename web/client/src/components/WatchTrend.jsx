@@ -1,3 +1,4 @@
+import { dateShort, num } from "../lib/format.js";
 // Weekly charts of a followed competitor (the "Đối thủ" page): a Facebook channel or a Google Maps place.
 const short = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}K` : String(Math.round(n)));
 
@@ -13,7 +14,7 @@ export function Trend({ history = [] }) {
   const last = history.at(-1).median ?? 0;
   const prev = history.at(-2).median ?? 0;
   const change = prev ? Math.round(((last - prev) / prev) * 100) : 0;
-  const day = (iso) => new Date(iso).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" });
+  const day = dateShort;
   return (
     <figure className="trend">
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Tương tác trung vị qua ${history.length} lần kiểm tra`}>
@@ -49,7 +50,7 @@ export function RatingTrend({ history = [] }) {
   const line = points.map((h, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(h.rating).toFixed(1)}`).join(" ");
   const last = points.at(-1);
   const change = Math.round((last.rating - points.at(-2).rating) * 10) / 10;
-  const day = (iso) => new Date(iso).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" });
+  const day = dateShort;
   const star = (n) => n.toFixed(1).replace(".", ",");
   return (
     <figure className="trend">
@@ -64,7 +65,7 @@ export function RatingTrend({ history = [] }) {
         ))}
       </svg>
       <figcaption>
-        <span>Số sao: <b>{star(last.rating)}</b> · {last.reviews.toLocaleString("vi-VN")} đánh giá</span>
+        <span>Số sao: <b>{star(last.rating)}</b> · {num(last.reviews)} đánh giá</span>
         {change !== 0 && <span className={change > 0 ? "up" : "down"}>{change > 0 ? "▲" : "▼"} {star(Math.abs(change))} so với lần trước</span>}
         <span className="trend-key"><i className="k-line" />số sao <i className="k-bar" />đánh giá mới</span>
       </figcaption>

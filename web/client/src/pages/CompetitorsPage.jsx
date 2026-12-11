@@ -1,24 +1,27 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, Navigate, useParams } from "react-router-dom";
+import { Plus, Star } from "lucide-react";
 import { api } from "../lib/api.js";
+import { dateShort } from "../lib/format.js";
 import { skillByType } from "../lib/constants.js";
 import { safeHref } from "../lib/safeUrl.js";
 import { useJobs } from "../context/JobsContext.jsx";
 import { useToast } from "../context/ToastContext.jsx";
-import { BackLink } from "../components/SkillShell.jsx";
+import PageHeader from "../components/PageHeader.jsx";
+import { CONTENT, rivalPath, toolPath } from "../lib/routes.js";
 import { RatingTrend, Trend } from "../components/WatchTrend.jsx";
 
 const KINDS = { facebook: "Facebook", maps: "Google Maps", instagram: "Instagram", yelp: "Yelp" };
 const FILTERS = [["all", "Tất cả"], ["watch", "Đang theo dõi"], ["facebook", "Facebook"], ["maps", "Google Maps"], ["other", "Instagram, Yelp"]];
-const day = (iso) => (iso ? new Date(iso).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "2-digit" }) : "");
+const day = (iso) => (iso ? dateShort(iso) : "");
 
 /** What can be run next on a competitor, by where it lives. */
 function nextRuns(c) {
   const url = encodeURIComponent(c.url ?? "");
-  if (c.kind === "facebook") return [[`/fanpage?url=${url}`, "Phân tích fanpage"], [`/fb?url=${url}`, "Quét reel"], [`/clone?url=${url}`, "Nhân bản kênh"]];
-  if (c.kind === "maps") return [[`/maps?place=${c.url ? url : encodeURIComponent(c.name)}`, "Phân tích review"], ["/review-compare", "So sánh với quán khác"]];
-  if (c.kind === "instagram") return [["/instagram", "Phân tích lại"]];
-  return [["/yelp", "Phân tích lại"]];
+  if (c.kind === "facebook") return [[`${toolPath("fanpage")}?url=${url}`, "Phân tích fanpage"], [`${toolPath("fb")}?url=${url}`, "Quét reel"], [`${toolPath("clone")}?url=${url}`, "Nhân bản kênh"]];
+  if (c.kind === "maps") return [[`${toolPath("maps")}?place=${c.url ? url : encodeURIComponent(c.name)}`, "Phân tích review"], [toolPath("review-compare"), "So sánh với quán khác"]];
+  if (c.kind === "instagram") return [[toolPath("instagram"), "Phân tích lại"]];
+  return [[toolPath("yelp"), "Phân tích lại"]];
 }
 
 function RivalCard({ c, onChange, canFollow }) {
@@ -62,7 +65,7 @@ function RivalCard({ c, onChange, canFollow }) {
           <h3>Mới phát hiện</h3>
           <ol className="rival-events">
             {c.events.map((e) => (
-              <li key={e.id}><Link to={`/jobs/${e.id}`}><time>{day(e.createdAt)}</time>{e.title.replace(/^Theo dõi (sao )?·?\s*/, "")}</Link></li>
+              <li key={e.id}><Link to={`/content/runs/${e.id}`}><time>{day(e.createdAt)}</time>{e.title.replace(/^Theo dõi (sao )?·?\s*/, "")}</Link></li>
             ))}
           </ol>
         </div>
@@ -73,7 +76,7 @@ function RivalCard({ c, onChange, canFollow }) {
           <h3>Đã phân tích {c.runs.length} lần</h3>
           <ul className="rival-runs">
             {c.runs.map((r) => (
-              <li key={r.id}><Link to={`/jobs/${r.id}`}><span>{skillByType(r.type)?.short ?? r.type}</span><time>{day(r.createdAt)}</time></Link></li>
+              <li key={r.id}><Link to={`/content/runs/${r.id}`}><span>{skillByType(r.type)?.short ?? r.type}</span><time>{day(r.createdAt)}</time></Link></li>
             ))}
           </ul>
         </div>
@@ -90,57 +93,83 @@ function RivalCard({ c, onChange, canFollow }) {
 }
 
 /** Every competitor the user looked at, one card each: followed ones first, with their weekly charts. */
+const lastRating = (c) => (c.watch?.history ?? []).filter((h) => h.rating != null).at(-1)?.rating;
+
+/** /content/competitors: the saved competitors as a compact list; each opens its own page with its scans. */
 export default function CompetitorsPage() {
   const [data, setData] = useState(null);
   const [filter, setFilter] = useState("all");
+  useEffect(() => {
+    api("/competitors").then(setData, () => setData({ competitors: [], maxWatch: 0 }));
+  }, []);
+  const list = data?.competitors ?? [];
+  const watched = list.filter((c) => c.watch).length;
+  const shown = list.filter((c) => filter === "all" || (filter === "watch" ? c.watch : filter === "other" ? c.kind === "instagram" || c.kind === "yelp" : c.kind === filter));
+  return (
+    <div className="vx-stack">
+      <PageHeader
+        crumbs={[{ to: CONTENT, label: "Content" }, { to: `${CONTENT}/tools?goal=research`, label: "Nghiên cứu" }, { label: "Đối thủ" }]}
+        title="Đối thủ"
+        description="Các quán bạn đã phân tích hoặc đang theo dõi mỗi tuần. Bấm vào một quán để xem các lần quét."
+        meta={data && <><span className="vx-chip">{list.length} đối thủ</span><span className="vx-chip">{watched}{data.maxWatch ? `/${data.maxWatch}` : ""} theo dõi mỗi tuần</span></>}
+        actions={<Link className="btn primary" to={`${CONTENT}/tools?goal=research`}><Plus size={16} aria-hidden="true" />Thêm đối thủ</Link>}
+      />
+      {!data ? (
+        <div className="vx-card"><div className="vx-skeleton" aria-label="Đang tải"><span /><span /><span /></div></div>
+      ) : !list.length ? (
+        <section className="vx-card vx-empty">
+          <h2>Chưa có đối thủ nào</h2>
+          <p>Phân tích một fanpage, quét reel hoặc đọc review Google Maps của quán đối thủ: họ sẽ hiện ở đây, kèm nút theo dõi mỗi tuần.</p>
+          <Link className="btn primary" to={toolPath("maps")}>Thêm đối thủ đầu tiên</Link>
+        </section>
+      ) : (
+        <>
+          <nav className="vx-tabs" aria-label="Lọc đối thủ">
+            {FILTERS.map(([id, label]) => (
+              <button key={id} type="button" className={filter === id ? "vx-tab on" : "vx-tab"} aria-pressed={filter === id} onClick={() => setFilter(id)}>{label}</button>
+            ))}
+          </nav>
+          <ul className="vx-card vx-list">
+            {shown.map((c) => {
+              const rating = lastRating(c);
+              return (
+                <li key={c.key} className="vx-row">
+                  <Link className="vx-row-main" to={rivalPath(c.key)}>
+                    <b>{c.name}</b>
+                    <small>{KINDS[c.kind]} · {c.runs.length} lần phân tích · {c.watch ? "Theo dõi mỗi tuần" : `gần nhất ${day(c.lastAt)}`}</small>
+                  </Link>
+                  {rating != null && <span className="vx-rating"><Star size={13} aria-hidden="true" />{rating.toFixed(1)}</span>}
+                  <Link className="btn small" to={rivalPath(c.key)}>Mở</Link>
+                </li>
+              );
+            })}
+            {!shown.length && <li className="vx-row"><span className="vx-muted">Không có đối thủ nào trong mục này.</span></li>}
+          </ul>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** /content/competitors/:key: one competitor, its weekly chart, what was found and every scan. */
+export function RivalPage() {
+  const { key } = useParams();
+  const [data, setData] = useState(null);
   const load = () => api("/competitors").then(setData, () => setData({ competitors: [], maxWatch: 0 }));
   useEffect(() => {
     load();
   }, []);
   const list = data?.competitors ?? [];
-  const watched = list.filter((c) => c.watch).length;
-  const shown = list.filter((c) => filter === "all" || (filter === "watch" ? c.watch : filter === "other" ? c.kind === "instagram" || c.kind === "yelp" : c.kind === filter));
-  const news = list.reduce((a, c) => a + c.events.filter((e) => Date.parse(e.createdAt) > Date.now() - 7 * 86_400_000).length, 0);
+  const c = list.find((x) => x.key === key);
+  const crumbs = [{ to: CONTENT, label: "Content" }, { to: `${CONTENT}/competitors`, label: "Đối thủ" }, { label: c?.name ?? "…" }];
+  if (data && !c) return <Navigate to={`${CONTENT}/competitors`} replace />;
   return (
-    <div className="rivals">
-      <BackLink />
-      <section className="hist-hero rivals-hero">
-        <div className="hist-hero-text">
-          <span className="hist-kicker">Đối thủ</span>
-          <h1>Mọi đối thủ bạn đang để mắt tới</h1>
-          <p>Gom từ các lần quét reel, phân tích fanpage, review Google Maps, Yelp, Instagram và các kênh đang theo dõi.</p>
-        </div>
-        <div className="hist-stats">
-          <div><b>{list.length}</b><span>đối thủ</span></div>
-          <div><b>{watched}{data?.maxWatch ? <small>/{data.maxWatch}</small> : null}</b><span>theo dõi mỗi tuần</span></div>
-          <div><b>{news}</b><span>tin mới 7 ngày qua</span></div>
-          <div><b>{list.reduce((a, c) => a + c.runs.length, 0)}</b><span>lần phân tích</span></div>
-        </div>
-      </section>
-
-      <div className="hist-chips rivals-filter" role="group" aria-label="Lọc đối thủ">
-        {FILTERS.map(([id, label]) => (
-          <button key={id} type="button" className={filter === id ? "on" : undefined} aria-pressed={filter === id} onClick={() => setFilter(id)}>{label}</button>
-        ))}
-      </div>
-
-      {!data ? (
-        <p className="rivals-empty">Đang tải…</p>
-      ) : !list.length ? (
-        <section className="card rivals-empty">
-          <h2>Chưa có đối thủ nào</h2>
-          <p>Phân tích một fanpage, quét reel hoặc đọc review Google Maps của quán đối thủ: họ sẽ hiện ở đây, kèm nút theo dõi mỗi tuần.</p>
-          <div className="actions">
-            <Link className="btn primary" to="/fanpage">Phân tích fanpage</Link>
-            <Link className="btn" to="/maps">Review Google Maps</Link>
-            <Link className="btn" to="/nearby">Đối thủ quanh quán</Link>
-          </div>
-        </section>
+    <div className="vx-stack">
+      <PageHeader crumbs={crumbs} title={c?.name ?? "Đối thủ"} meta={c && <span className="vx-chip">{KINDS[c.kind]}</span>} />
+      {!c ? (
+        <div className="vx-card"><div className="vx-skeleton" aria-label="Đang tải"><span /><span /><span /></div></div>
       ) : (
-        <div className="rivals-grid">
-          {shown.map((c) => <RivalCard key={c.key} c={c} onChange={load} canFollow={watched < (data.maxWatch || Infinity)} />)}
-          {!shown.length && <p className="rivals-empty">Không có đối thủ nào trong mục này.</p>}
-        </div>
+        <RivalCard c={c} onChange={load} canFollow={list.filter((x) => x.watch).length < (data.maxWatch || Infinity)} />
       )}
     </div>
   );

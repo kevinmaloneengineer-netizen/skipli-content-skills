@@ -1,7 +1,9 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App.jsx";
+import "./app.css"; // first: it fixes the layer order (legacy < vx < utilities)
 import "./styles.css";
+import "./virral.css";
 import { startTranslator } from "./lib/i18n.js";
 
 // Apply a saved light/dark choice before the first paint (no inline script: the CSP forbids it).

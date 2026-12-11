@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import QRCode from "qrcode";
 import { BackLink } from "../components/SkillShell.jsx";
+import PageHeader from "../components/PageHeader.jsx";
+import SettingsTabs from "../components/SettingsTabs.jsx";
+import { CONTENT } from "../lib/routes.js";
 import { useAuth } from "../components/AuthGate.jsx";
 import ConfirmDialog from "../components/ConfirmDialog.jsx";
 import { useToast } from "../context/ToastContext.jsx";
@@ -38,11 +41,8 @@ export default function AccountPage() {
   if (!user) return <div className="narrow"><BackLink /><p className="empty">Web chưa bật tài khoản riêng.</p></div>;
   return (
     <div className="narrow wide settings-page">
-      <BackLink />
-      <header className="plain-head">
-        <h1>Cài đặt</h1>
-        <p>{user.name ? `${user.name} · ` : ""}{user.contact}</p>
-      </header>
+      <PageHeader crumbs={[{ to: CONTENT, label: "Content" }, { label: "Cài đặt" }]} title="Cài đặt" description={`${user.name ? `${user.name} · ` : ""}${user.contact}`} />
+      <SettingsTabs />
       {/* Left: the account itself (password, 2-step login, devices). Right: what it connects to. */}
       <div className="settings-grid">
       <div className="settings-col">

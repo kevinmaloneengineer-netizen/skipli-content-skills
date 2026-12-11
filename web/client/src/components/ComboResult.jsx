@@ -28,7 +28,7 @@ export default function ComboResult({ job }) {
               <span className={`combo-status is-${s.status}`}>{s.status === "running" && <i className="wait-spin" />}{STATUS[s.status] ?? s.status}</span>
             </>
           );
-          return <li key={i}>{s.jobId ? <Link to={`/jobs/${s.jobId}`}>{body}<i className="combo-go" aria-hidden="true">→</i></Link> : <div>{body}</div>}</li>;
+          return <li key={i}>{s.jobId ? <Link to={`/content/runs/${s.jobId}`}>{body}<i className="combo-go" aria-hidden="true">→</i></Link> : <div>{body}</div>}</li>;
         })}
       </ol>
     </section>

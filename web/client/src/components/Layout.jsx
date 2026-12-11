@@ -106,7 +106,7 @@ function ToolMenu({ onPick }) {
               <>
                 <h3><Icon d={I.clock} />Gần đây</h3>
                 {recent.map((j) => (
-                  <Link key={j.id} to={`/jobs/${j.id}`} className="mega-recent" data-tone={skillByType(j.type)?.tone} onClick={onPick}>
+                  <Link key={j.id} to={`/content/runs/${j.id}`} className="mega-recent" data-tone={skillByType(j.type)?.tone} onClick={onPick}>
                     <span className="mega-recent-dot" aria-hidden="true" />
                     <span>
                       <b>{j.title}</b>

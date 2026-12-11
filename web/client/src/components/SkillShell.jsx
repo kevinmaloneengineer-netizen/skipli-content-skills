@@ -1,19 +1,20 @@
 import { Link } from "react-router-dom";
-import { CATEGORIES, SKILLS } from "../lib/constants.js";
+import { goalOf, SKILLS } from "../lib/constants.js";
+import { CONTENT } from "../lib/routes.js";
+import { ToolArt } from "../lib/toolIcons.jsx";
+import PageHeader from "./PageHeader.jsx";
 import { GUIDE } from "../lib/skillGuide.js";
 import { tutorialFor } from "../lib/tutorials.js";
-import { JobHistory } from "./JobBits.jsx";
-import SkillArt from "./SkillArt.jsx";
+import { useEffect, useState } from "react";
+import { Zap } from "lucide-react";
+import { api } from "../lib/api.js";
 
 // Skills with a canned result (server/mock.mjs); image and video results are media files.
 const SAMPLE_TYPES = new Set(["fb-reels", "threads", "write", "clone", "tiktok", "compare", "maps", "fanpage", "plan", "livestream", "campaign", "menu", "review", "inbox", "hashtag", "yelp", "instagram", "gbp-post", "zalo-message", "promo-plan", "delivery-menu", "us-occasions", "nextdoor-post", "shop-about"]);
 
-export function BackLink({ to = "/", children = "Tất cả công cụ" }) {
-  return (
-    <Link className="back" to={to}>
-      <span aria-hidden="true">←</span> {children}
-    </Link>
-  );
+/** Virral pages show breadcrumbs in PageHeader; the old "← back" link is gone (kept as a no-op for old callers). */
+export function BackLink() {
+  return null;
 }
 
 const Clock = () => (
@@ -44,68 +45,57 @@ function Tutorial({ id, title }) {
   );
 }
 
+// What each tool costs (server/billing.mjs CREDIT_COST), fetched once per page load.
+let costs;
+const loadCosts = () => (costs ??= api("/billing").then((d) => (d.metered ? d.costs : null), () => null));
+
+/** "Mỗi lần chạy: 2 credit" — hidden for accounts that are not metered (admin, staff). */
+function CreditCost({ type }) {
+  const [table, setTable] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    loadCosts().then((t) => alive && setTable(t));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  if (!table || !type || type === "combo") return null;
+  return (
+    <section className="aside-card vx-cost">
+      <Zap size={16} aria-hidden="true" />
+      <span>Mỗi lần chạy: <b>{table[type] ?? 1} credit</b></span>
+    </section>
+  );
+}
+
 /**
- * Page frame for one skill: coloured hero (category, chips, art), the 3-step
- * "how it works" strip, then the form beside a sticky panel with what the
- * result contains and the latest runs. Skills without a guide (library,
- * coming soon) get the hero and a single column.
+ * Page frame for one tool (§3): a Virral page header (breadcrumbs, title, one line, meta chips), then
+ * the form beside a 320px panel: what you get (with the steps), the sample, the video guide and the credit cost.
+ * Pages without a guide (library, coming soon) get the header and a single column.
  */
 export default function SkillShell({ id, actions, children, wide = false }) {
   const skill = SKILLS.find((s) => s.id === id);
   const guide = skill.status === "soon" ? null : GUIDE[id];
-  const category = CATEGORIES.find((c) => c.skills.includes(id));
+  const goal = goalOf(id);
+  const sample = guide && SAMPLE_TYPES.has(skill.type);
+  const crumbs = [{ to: CONTENT, label: "Content" }];
+  if (goal || id === "combos") crumbs.push({ to: goal ? `${CONTENT}/tools?goal=${goal.id}` : `${CONTENT}/tools`, label: "Công cụ" });
+  crumbs.push({ label: skill.title });
+  const meta = guide && (
+    <>
+      {skill.eta && <span className="vx-chip"><Clock />{skill.eta}</span>}
+      {guide.perks.map((p) => <span key={p} className="vx-chip"><Check />{p}</span>)}
+    </>
+  );
 
   return (
-    <div className={guide ? "skill-page" : "skill-page single"} data-tone={skill.tone}>
-      <BackLink />
-      <header className="skill-hero">
-        <div className="skill-hero-text">
-          {category && <span className="skill-tag">{category.title}</span>}
-          <h1>{skill.title}</h1>
-          <p>{skill.pitch}</p>
-          {guide && (
-            <ul className="skill-chips">
-              {skill.eta && (
-                <li><Clock />{skill.eta}</li>
-              )}
-              {guide.perks.map((p) => (
-                <li key={p}><Check />{p}</li>
-              ))}
-            </ul>
-          )}
-          {(actions || (guide && SAMPLE_TYPES.has(skill.type))) && (
-            <div className="skill-head-actions">
-              {actions}
-              {guide && SAMPLE_TYPES.has(skill.type) && <Link className="sample-link" to={`/samples/${skill.type}`}>Xem kết quả mẫu →</Link>}
-            </div>
-          )}
-        </div>
-        <div className="skill-hero-art" aria-hidden="true">
-          <span className="hero-ring a" />
-          <span className="hero-ring b" />
-          <SkillArt id={skill.id} />
-        </div>
-      </header>
-
-      {guide && (
-        <ol className="skill-steps">
-          {guide.steps.map(([title, text], i) => (
-            <li key={title}>
-              <span className="step-num">{i + 1}</span>
-              <div>
-                <strong>{title}</strong>
-                <span>{text}</span>
-              </div>
-            </li>
-          ))}
-        </ol>
-      )}
+    <div className={guide ? "skill-page vx-tool" : "skill-page vx-tool single"} data-tone={skill.tone}>
+      <PageHeader crumbs={crumbs} title={skill.title} description={skill.pitch} meta={meta} icon={<ToolArt id={id} size="lg" />} actions={actions} />
 
       {guide ? (
         <div className={wide ? "skill-layout wide" : "skill-layout"}>
           <div className="skill-main">{children}</div>
           <aside className="skill-aside">
-            <Tutorial id={id} title={skill.title} />
             <section className="aside-card">
               <h2>Bạn sẽ nhận được</h2>
               <ul className="aside-list">
@@ -113,8 +103,17 @@ export default function SkillShell({ id, actions, children, wide = false }) {
                   <li key={o}><Check />{o}</li>
                 ))}
               </ul>
+              {guide.steps?.length > 0 && (
+                <ol className="vx-steps">
+                  {guide.steps.map(([title, text]) => (
+                    <li key={title}><b>{title}</b><span>{text}</span></li>
+                  ))}
+                </ol>
+              )}
+              {sample && <Link className="sample-link" to={`${CONTENT}/samples/${skill.type}`}>Xem kết quả mẫu →</Link>}
             </section>
-            {skill.type && <JobHistory type={skill.type} limit={4} compact />}
+            <Tutorial id={id} title={skill.title} />
+            <CreditCost type={skill.type} />
           </aside>
         </div>
       ) : (

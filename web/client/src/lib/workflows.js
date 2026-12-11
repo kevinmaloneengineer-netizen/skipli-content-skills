@@ -53,7 +53,7 @@ export const GUIDE_STEPS = [
     time: "Tức thì",
     tools: ["library", "schedule"],
     tip: "Lưu cả những bài đối thủ làm tốt làm mẫu, lần sau chọn mẫu đó khi viết là AI theo đúng cấu trúc.",
-    to: "/library",
+    to: "/content/library",
     cta: "Mở thư viện",
     icon: "M6 3h12v18l-6-4-6 4z",
   },

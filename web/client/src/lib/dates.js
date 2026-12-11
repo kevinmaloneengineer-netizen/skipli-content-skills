@@ -1,6 +1,9 @@
-// Local-time date helpers for the posting calendar (weeks start on Monday, Vietnamese labels).
-export const WEEKDAY_SHORT = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
-export const WEEKDAY_LONG = ["Chủ nhật", "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7"];
+// Local-time date helpers for the posting calendar (weeks start on Monday, labels in the interface language).
+import { getLang } from "./i18n.js";
+
+const EN = getLang() === "en";
+export const WEEKDAY_SHORT = EN ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] : ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+export const WEEKDAY_LONG = EN ? ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] : ["Chủ nhật", "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7"];
 
 const pad = (n) => String(n).padStart(2, "0");
 export const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -18,7 +21,7 @@ export const at = (day, time) => {
   return new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m).toISOString();
 };
 export const sameDay = (a, b) => ymd(a) === ymd(b);
-export const dayLabel = (d) => `${WEEKDAY_LONG[d.getDay()]}, ${d.getDate()}/${d.getMonth() + 1}`;
+export const dayLabel = (d) => (EN ? `${WEEKDAY_LONG[d.getDay()]}, ${d.getMonth() + 1}/${d.getDate()}` : `${WEEKDAY_LONG[d.getDay()]}, ${d.getDate()}/${d.getMonth() + 1}`);
 /** Next Monday (or today if it is Monday): default start of an AI plan. */
 export const nextMonday = (from = new Date()) => (from.getDay() === 1 ? from : addDays(startOfWeek(from), 7));
 /** Times Vietnamese audiences are usually online; shown as quick picks. */

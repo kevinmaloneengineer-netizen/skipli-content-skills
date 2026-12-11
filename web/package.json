@@ -10,7 +10,8 @@
     "dev": "node scripts/dev.mjs",
     "dev:server": "node --watch server/index.mjs",
     "dev:client": "vite",
-    "build": "vite build",
+    "build": "tsc -p client && vite build",
+    "typecheck": "tsc -p client",
     "start": "node server/index.mjs",
     "test": "node --test \"test/*.test.mjs\"",
     "test:firestore": "cd ../deploy/firebase && npx -y firebase-tools@15 emulators:exec --only firestore --project demo-skipli-test \"cd ../../web && node --test 'test/*.test.mjs'\""
@@ -19,6 +20,7 @@
     "compression": "^1.8.1",
     "express": "^5.2.1",
     "firebase-admin": "^14.5.0",
+    "lucide-react": "^1.88.0",
     "qrcode": "^1.5.4",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
@@ -29,7 +31,13 @@
     "xlsx": "^0.18.5"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3",
     "vite": "^8.3.2"
   }
 }

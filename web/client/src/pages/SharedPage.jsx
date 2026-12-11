@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../lib/api.js";
+import { dateShort } from "../lib/format.js";
 import { skillByType } from "../lib/constants.js";
 import { SharedView } from "../lib/sharedView.jsx";
 import { Result } from "./JobPage.jsx";
@@ -14,7 +15,7 @@ export default function SharedPage() {
     api(`/public/shared/${encodeURIComponent(token)}`).then(({ job: j }) => setJob(j), (e) => setError(e.message));
   }, [token]);
   useEffect(() => {
-    if (job?.title) document.title = `${job.title} · Skipli Content`;
+    if (job?.title) document.title = `${job.title} · Skipli Content Media`;
   }, [job]);
   const skill = job && skillByType(job.type);
   return (
@@ -40,7 +41,7 @@ export default function SharedPage() {
             <header className="shared-head">
               {skill && <span className="skill-tag">{skill.title}</span>}
               <h1>{job.title}</h1>
-              <small>Tạo ngày {new Date(job.createdAt).toLocaleDateString("vi-VN")}</small>
+              <small>Tạo ngày {dateShort(job.createdAt)}</small>
             </header>
             <SharedView.Provider value={true}>
               <Result job={job} />

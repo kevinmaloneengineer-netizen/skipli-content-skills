@@ -1,5 +1,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
+import { fileURLToPath } from "node:url";
 import postcss from "postcss";
 
 // styles.css writes dark mode once, as `@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) … }`.
@@ -18,12 +20,18 @@ const manualDarkTheme = {
     });
   },
 };
+// The CSS written before Tailwind goes into cascade layers below Tailwind's utilities (order set in app.css).
+const LAYER_OF = { "styles.css": "legacy", "virral.css": "vx" };
 const darkToggle = {
   name: "manual-dark-theme",
   enforce: "pre",
   async transform(code, id) {
-    if (!/\.css($|\?)/.test(id) || !code.includes("prefers-color-scheme")) return null;
-    return { code: (await postcss([manualDarkTheme]).process(code, { from: id })).css, map: null };
+    if (!/\.css($|\?)/.test(id)) return null;
+    const layer = LAYER_OF[id.split("?")[0].split("/").pop()];
+    if (!layer && !code.includes("prefers-color-scheme")) return null;
+    let css = code.includes("prefers-color-scheme") ? (await postcss([manualDarkTheme]).process(code, { from: id })).css : code;
+    if (layer) css = `@layer ${layer} {\n${css}\n}`;
+    return { code: css, map: null };
   },
 };
 
@@ -31,7 +39,8 @@ const darkToggle = {
 // Prod: `npm run build` → client/dist, served by the Node server.
 export default defineConfig({
   root: "client",
-  plugins: [react(), darkToggle],
+  plugins: [react(), darkToggle, tailwindcss()],
+  resolve: { alias: { "@": fileURLToPath(new URL("./client/src", import.meta.url)) } },
   server: {
     host: "127.0.0.1",
     port: 3000,

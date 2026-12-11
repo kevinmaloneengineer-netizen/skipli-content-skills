@@ -131,7 +131,7 @@ export default function ImageBoard({ job }) {
         method: "POST",
         body: { kind: "saved", title: (e.headline || `Ảnh ${i + 1}`).slice(0, 200), body: [e.headline, e.sub, e.cta && `[${e.cta}]`, "", items[i].caption].filter((x) => x !== undefined && x !== null).join("\n").trim(), platform: "facebook", tags: ["Ảnh AI"], sourceJobId: job.id },
       });
-      toast("Đã lưu caption vào thư viện", { to: "/library?kind=saved" });
+      toast("Đã lưu caption vào thư viện", { to: "/content/library?kind=saved" });
     } catch (err) {
       toast(err.message, { kind: "error" });
     }

@@ -55,7 +55,7 @@ export function useSubmitJob(type) {
       askNotifyPermission(); // inside the click: browsers block the prompt otherwise
       const { job } = await api("/jobs", { method: "POST", body: { type, input: { ...input, uiLang: getLang() } } });
       track(job);
-      navigate(`/jobs/${job.id}`);
+      navigate(`/content/runs/${job.id}`);
     } catch (e) {
       setError(e.message);
     } finally {

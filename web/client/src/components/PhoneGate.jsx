@@ -7,10 +7,10 @@ const CHANNELS = [["facebook", "Facebook"], ["instagram", "Instagram"], ["tiktok
 const MARKETERS = [["owner", "Chủ quán tự làm"], ["staff", "Nhân viên của quán"], ["agency", "Thuê agency / freelancer"], ["nobody", "Chưa có ai làm"]];
 const BUDGETS = [["0", "Chưa chi"], ["under-200", "Dưới $200"], ["200-500", "$200 đến $500"], ["500-1000", "$500 đến $1.000"], ["over-1000", "Trên $1.000"]];
 
-/** Whether this account still has to unlock its results ("Mở khoá kết quả", server/phone.mjs). */
+/** Whether this account still has to unlock its results ("Mở khoá kết quả", server/phone.mjs). Admins never do. */
 export function usePhoneGate() {
   const { user, phoneGate } = useAuth();
-  return !!phoneGate && !!user && !user.leadDone;
+  return !!phoneGate && !!user && user.role !== "admin" && !user.leadDone;
 }
 
 /**

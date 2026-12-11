@@ -1,0 +1,38 @@
+/*
+ * Tailwind v4 entry for the signed-in app, with the shared Virral tokens (virral/shared/theme.css, synced from
+ * ~/Downloads/virral-shared: edit there). No preflight while styles.css still styles the pages: its own reset stays.
+ * Tokens are also plain CSS variables (var(--color-brand-600)) for the CSS not converted yet.
+ */
+/* Layer order: the old page CSS (styles.css → legacy, virral.css → vx, wrapped by vite.config.js) sits under
+   Tailwind's utilities, so a utility class always wins over an old rule while pages are converted. */
+@layer theme, legacy, vx, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "./virral/shared/theme.css";
+
+/* `dark:` follows the system setting unless the account menu forces light; data-theme="dark" forces it on. */
+@custom-variant dark {
+  &:where(:root[data-theme="dark"], :root[data-theme="dark"] *) { @slot; }
+  @media (prefers-color-scheme: dark) { &:where(:root:not([data-theme="light"]) *) { @slot; } }
+}
+
+/* Dark values of the shared tokens. Written once for the system setting; vite.config.js copies it for data-theme="dark". */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --color-canvas: #141210;
+    --color-surface: #1a1816;
+    --color-sunken: #1f1c19;
+    --color-line: #2c2824;
+    --color-line-strong: #3a3530;
+    --color-ink: #f2efeb;
+    --color-ink-muted: #b4ada5;
+    --color-ink-subtle: #8a847d;
+    --color-brand-50: #2a1812;
+    --color-brand-100: #3a2016;
+    --color-success-50: #12291c;
+    --color-info-50: #172341;
+    --color-danger-50: #331616;
+    --color-warning-50: #2e2410;
+    --color-review-50: #221a38;
+  }
+}

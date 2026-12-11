@@ -32,11 +32,11 @@ export default function CommandPalette({ open, onClose, onToggleTheme }) {
     const all = [
       ...SKILLS.map((s) => ({ group: "Công cụ", key: `s-${s.id}`, label: s.title, hint: s.status === "soon" ? "Sắp có" : s.eta, tone: s.tone, to: s.path, words: `${s.short} ${s.pitch}` })),
       ...FLOWS.map((f) => ({ group: "Bắt đầu nhanh", key: `f-${f.id}`, label: f.title, hint: f.hint, to: f.to, words: f.hint })),
-      ...jobs.slice(0, terms.length ? 30 : 5).map((j) => ({ group: "Kết quả đã chạy", key: `j-${j.id}`, label: j.title, hint: `${STATUS[j.status]} · ${ago(j.createdAt)}`, tone: skillByType(j.type)?.tone, to: `/jobs/${j.id}`, words: "" })),
-      ...(terms.length ? saved.slice(0, 30) : []).map((x) => ({ group: "Bài đã lưu", key: `l-${x.id}`, label: x.title, hint: (x.tags ?? []).join(", "), to: `/library?kind=saved&q=${encodeURIComponent(x.title)}`, words: x.body?.slice(0, 300) })),
+      ...jobs.slice(0, terms.length ? 30 : 5).map((j) => ({ group: "Kết quả đã chạy", key: `j-${j.id}`, label: j.title, hint: `${STATUS[j.status]} · ${ago(j.createdAt)}`, tone: skillByType(j.type)?.tone, to: `/content/runs/${j.id}`, words: "" })),
+      ...(terms.length ? saved.slice(0, 30) : []).map((x) => ({ group: "Bài đã lưu", key: `l-${x.id}`, label: x.title, hint: (x.tags ?? []).join(", "), to: `/content/library?kind=saved&q=${encodeURIComponent(x.title)}`, words: x.body?.slice(0, 300) })),
       { group: "Cài đặt", key: "theme", label: "Đổi giao diện sáng / tối", run: onToggleTheme, words: "giao dien sang toi dark light theme" },
-      { group: "Cài đặt", key: "history", label: "Mở Lịch sử", to: "/history", words: "history" },
-      { group: "Cài đặt", key: "library", label: "Mở Thư viện", to: "/library", words: "library mau" },
+      { group: "Cài đặt", key: "history", label: "Mở Lịch sử", to: "/content/history", words: "history" },
+      { group: "Cài đặt", key: "library", label: "Mở Thư viện", to: "/content/library", words: "library mau" },
     ];
     return all.filter((it) => terms.every((t) => fold(`${it.label} ${it.words}`).includes(t))).slice(0, 40);
   }, [q, jobs, saved, onToggleTheme]);

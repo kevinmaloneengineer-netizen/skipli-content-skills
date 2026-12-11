@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { BackLink } from "../components/SkillShell.jsx";
+import PageHeader from "../components/PageHeader.jsx";
+import SettingsTabs from "../components/SettingsTabs.jsx";
+import { CONTENT } from "../lib/routes.js";
 import { useAuth } from "../components/AuthGate.jsx";
 import { useJobs } from "../context/JobsContext.jsx";
 import { useToast } from "../context/ToastContext.jsx";
@@ -96,7 +99,8 @@ export default function BillingPage() {
 
   return (
     <div className="billing">
-      <BackLink />
+      <PageHeader crumbs={[{ to: CONTENT, label: "Content" }, { to: `${CONTENT}/settings`, label: "Cài đặt" }, { label: "Credit" }]} title="Cài đặt" description="Credit còn lại, nạp thêm và hoá đơn." />
+      <SettingsTabs />
       <section className="billing-hero">
         <div className="billing-hero-text">
           <span className="dash-kicker">Credit</span>
