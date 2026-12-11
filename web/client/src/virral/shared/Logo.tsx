@@ -1,14 +1,30 @@
 /**
- * The Virral mark ("Repost loop", placeholder until the final logo is chosen) and the "virral" wordmark.
+ * App logo for every app. Decision 11-12-2026: use the Skipli logo for now (public/skipli-logo.png in each app).
+ * VirralMark ("Repost loop") and Wordmark stay here for when the Virral brand is switched on.
  * Plain React + CSS variables from theme.css, so it works with or without Tailwind.
  */
 import type { CSSProperties } from 'react'
 
-export const PRODUCT = 'Virral'
+export const PRODUCT = 'Skipli'
 
+/** The Skipli logo; each app serves skipli-logo.png from its public folder (BASE_URL keeps it working under a sub-path). */
 export function Logo({ className, size, style }: { className?: string; size?: number; style?: CSSProperties }) {
   return (
-    <svg viewBox="0 0 64 64" role="img" aria-label={PRODUCT} className={className} width={size} height={size} style={{ flexShrink: 0, ...style }}>
+    <img
+      src={`${import.meta.env.BASE_URL}skipli-logo.png`}
+      alt={PRODUCT}
+      className={className}
+      width={size}
+      height={size}
+      style={{ flexShrink: 0, objectFit: 'contain', ...style }}
+    />
+  )
+}
+
+/** The Virral mark ("Repost loop"), not used yet. */
+export function VirralMark({ className, size, style }: { className?: string; size?: number; style?: CSSProperties }) {
+  return (
+    <svg viewBox="0 0 64 64" role="img" aria-label="Virral" className={className} width={size} height={size} style={{ flexShrink: 0, ...style }}>
       <rect width="64" height="64" rx="16" fill="var(--color-brand-500)" />
       <g transform="translate(6.4 6.4) scale(0.8)">
         <path d="M14 32 A18 18 0 0 1 47.6 23" fill="none" stroke="#fff" strokeWidth="6" strokeLinecap="round" />

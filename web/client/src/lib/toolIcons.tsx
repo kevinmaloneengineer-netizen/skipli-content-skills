@@ -22,11 +22,22 @@ export function ToolIcon({ id, size = 18, className }: { id?: string; size?: num
   return <I size={size} className={className} aria-hidden="true" />;
 }
 
-/** A tool's own illustration (components/SkillArt.jsx) as a small tile, in the tool's colours. */
-export function ToolArt({ id, size = "md" }: { id?: string; size?: any; }) {
+const ART = "vx-art grid shrink-0 place-items-center overflow-hidden bg-(--art-bg) [&_svg]:size-full [&_.skill-art]:size-full [&_.skill-art]:[background:none] [&_.skill-art]:after:hidden [&_.skill-art_svg]:max-w-none";
+const ART_SIZES = {
+  sm: "h-10 w-16 rounded-lg",
+  md: "h-14 w-[88px] rounded-lg",
+  lg: "h-15 w-24 rounded-[10px]",
+  history: "h-[50px] w-20 rounded-lg [@media(max-width:700px)]:h-10 [@media(max-width:700px)]:w-16", // a History row
+};
+
+/**
+ * A tool's own illustration (components/SkillArt.jsx) as a small tile, in the tool's colours.
+ * `vx-art` stays as a hook: the page header and the History rows' CSS look for it.
+ */
+export function ToolArt({ id, size = "md" }: { id?: string; size?: keyof typeof ART_SIZES }) {
   const skill = skillById(id);
   return (
-    <span className={`vx-art is-${size}`} data-tone={skill?.tone} aria-hidden="true">
+    <span className={`${ART} ${ART_SIZES[size]}`} data-tone={skill?.tone} aria-hidden="true">
       <SkillArt id={id} />
     </span>
   );

@@ -76,8 +76,8 @@ function ItemDialog({ item, onClose, onSaved }: { item?: any; onClose: (...args:
 function ItemCard({ item, onEdit, onDelete }: { item?: any; onEdit: (...args: any[]) => any; onDelete: (...args: any[]) => any; }) {
   const copy = useCopy();
   return (
-    <article className="card lib-item">
-      <div className="tags">
+    <article className="card flex flex-col gap-2.5 px-[22px] py-5 [@media(max-width:820px)]:px-[18px] [&_h3]:m-0 [&_h3]:text-[18px] [&_h3]:leading-[1.25]">
+      <div className="flex flex-wrap gap-1.5 text-[12px]">
         <span className="tag kind">{item.kind === "template" ? "Mẫu" : "Đã lưu"}</span>
         {item.platform && <span className="tag">{PLATFORMS[item.platform as keyof typeof PLATFORMS] ?? item.platform}</span>}
         {(item.tags ?? []).map((t: any) => (
@@ -85,8 +85,8 @@ function ItemCard({ item, onEdit, onDelete }: { item?: any; onEdit: (...args: an
         ))}
       </div>
       <h3>{item.title}</h3>
-      <div className="body">{item.body}</div>
-      <div className="actions">
+      <div className="max-h-[9.5em] overflow-hidden text-[14px] whitespace-pre-wrap text-(--muted) [mask-image:linear-gradient(#000_65%,transparent)]">{item.body}</div>
+      <div className="actions mt-auto gap-1">
         {item.kind === "template" && (
           <Link className="btn small primary" to={`/write?template=${item.id}${item.platform ? `&platform=${item.platform}` : ""}`}>
             <PenIcon />Dùng mẫu
@@ -131,11 +131,11 @@ export default function LibraryPage() {
 
   return (
     <SkillShell id="library" actions={<button className="btn primary" onClick={() => setEditing(null)}>+ Thêm mẫu</button>}>
-      <div className="toolbar">
+      <div className="mb-[18px] flex flex-wrap items-center gap-2.5 [&_input[type=search]]:max-w-[300px] [&_input[type=search]]:rounded-full [&_input[type=search]]:px-4 [&_input[type=search]]:py-[9px]">
         <Segmented name="kind" label="Lọc" options={KINDS} value={kind} onChange={(v: any) => setParams(v ? { kind: v } : {})} />
         <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Tìm trong thư viện…" aria-label="Tìm kiếm" />
       </div>
-      <div className="lib-grid">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-3.5">
         {items && shown.length === 0 && <div className="empty full">Không có mục nào.</div>}
         {shown.map((item: any) => (
           <ItemCard key={item.id} item={item} onEdit={() => setEditing(item)} onDelete={() => remove(item)} />

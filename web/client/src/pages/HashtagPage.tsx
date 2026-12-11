@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Field, SubmitRow, useSubmitJob } from "../components/Form.tsx";
 import SkillShell, { Notes } from "../components/SkillShell.tsx";
+import { cx } from "../lib/cx.ts";
 
 const PLATFORMS = ["Facebook", "TikTok", "Instagram", "Threads"];
 
@@ -27,9 +28,9 @@ export default function HashtagPage() {
         </div>
         <div className="field">
           <span className="field-label">Nền tảng</span>
-          <div className="chip-picks">
+          <div className="flex flex-wrap gap-1.5">
             {PLATFORMS.map((p) => (
-              <label key={p} className={platforms.includes(p) ? "chip-pick on" : "chip-pick"}>
+              <label key={p} className={cx("relative inline-flex cursor-pointer items-center rounded-full border px-[15px] py-2 text-[14px] font-medium [transition:background_.15s,color_.15s,border-color_.15s] has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-[color:var(--tone,var(--ink))] [&_input]:absolute [&_input]:inset-0 [&_input]:m-0 [&_input]:cursor-pointer [&_input]:opacity-0", platforms.includes(p) ? "border-(--ink) bg-(--ink) text-(--paper)" : "border-(--line-strong) bg-(--field) hover:border-(--ink)")}>
                 <input type="checkbox" checked={platforms.includes(p)} onChange={() => toggle(p)} />
                 {p}
               </label>

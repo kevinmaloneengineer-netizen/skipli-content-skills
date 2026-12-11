@@ -1,11 +1,13 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
-import type { RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import type { LucideIcon } from "lucide-react";
 import {
   ArrowLeftRight, BookOpen, Check, ChevronsLeft, ChevronsRight, ChevronsUpDown, Clock, Globe, Home, Languages, LogOut, Menu, Moon,
   PenLine, Plus, Search, Settings, Shield, Sparkles, Sun, Telescope, Users, X, Zap,
 } from "lucide-react";
 import { useJobs } from "../context/JobsContext.tsx";
+import { cx } from "../lib/cx.ts";
 import { CONTENT_TOOLS, goalOf } from "../lib/constants.js";
 import { getLang, setLang } from "../lib/i18n.js";
 import { CONTENT } from "../lib/routes.js";
@@ -19,6 +21,13 @@ const ChatWidget = lazy(() => import("./ChatWidget.tsx"));
 
 const COLLAPSE_KEY = "virral:sidebar";
 const typing = (e: KeyboardEvent) => e.target instanceof HTMLElement && (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable);
+
+// Shared class lists. Buttons name font-sans because there is no preflight, so form controls don't inherit the font.
+const ICON_BTN = "grid shrink-0 cursor-pointer place-items-center rounded-lg border-0 bg-transparent text-ink-subtle hover:bg-sunken hover:text-ink"; // + a size
+const LOGO = "size-7 rounded-lg object-cover";
+const POP = "absolute rounded-xl border border-line bg-surface";
+const ROW = "relative flex h-9 cursor-pointer items-center gap-2.5 rounded-lg border-0 py-0 text-left font-sans text-[14px] leading-[normal] font-medium no-underline";
+const MENU_ROW = "flex cursor-pointer items-center gap-2.5 rounded-lg border-0 bg-transparent px-2.5 py-2 text-left font-sans text-[14px] leading-[normal] font-medium text-ink no-underline hover:bg-sunken [&>svg]:text-ink-subtle";
 
 /** Close a popover on an outside click or Escape. */
 function useDismiss(open: boolean, setOpen: (open: boolean) => void, box: RefObject<HTMLElement | null>) {
@@ -38,13 +47,41 @@ function useDismiss(open: boolean, setOpen: (open: boolean) => void, box: RefObj
   }, [open, setOpen, box]);
 }
 
+/** Sidebar text: gone on the collapsed rail, cut off with an ellipsis when too long. */
+function Label({ collapsed, className, children }: { collapsed?: boolean; className?: string; children: ReactNode }) {
+  return collapsed ? null : <span className={cx("truncate", className)}>{children}</span>;
+}
+
+interface NavItem {
+  to: string;
+  icon: LucideIcon;
+  label: string;
+  active?: boolean;
+  badge?: number;
+}
+
 /** One sidebar row (36px, 18px icon; active = brand-50 background, brand-700 text). */
-function Item({ to, icon: Icon, label, active, badge, collapsed }: { to?: any; icon?: any; label?: any; active?: any; badge?: any; collapsed?: any; }) {
+function Item({ to, icon: Icon, label, active, badge = 0, collapsed }: NavItem & { collapsed?: boolean }) {
   return (
-    <NavLink className={({ isActive }) => ((active ?? isActive) ? "vx-item active" : "vx-item")} to={to} end title={collapsed ? label : undefined}>
+    <NavLink
+      to={to}
+      end
+      title={collapsed ? label : undefined}
+      className={({ isActive }) =>
+        cx(
+          ROW,
+          collapsed ? "w-10 justify-center p-0" : "w-full px-2.5",
+          (active ?? isActive) ? "bg-brand-50 text-brand-700 [&>svg]:text-brand-600" : "bg-transparent text-ink-muted hover:bg-sunken hover:text-ink [&>svg]:text-ink-subtle",
+        )
+      }
+    >
       <Icon size={18} aria-hidden="true" />
-      <span className="vx-label">{label}</span>
-      {badge > 0 && <i className="vx-badge" aria-label={`${badge} mới`}>{badge > 9 ? "9+" : badge}</i>}
+      <Label collapsed={collapsed} className="min-w-0 flex-1">{label}</Label>
+      {badge > 0 && (
+        <i className={cx("h-[18px] min-w-[18px] rounded-full bg-brand-600 px-[5px] text-center text-[11px] leading-[18px] font-semibold text-white not-italic", collapsed && "absolute top-0.5 right-0")} aria-label={`${badge} mới`}>
+          {badge > 9 ? "9+" : badge}
+        </i>
+      )}
     </NavLink>
   );
 }
@@ -52,7 +89,7 @@ function Item({ to, icon: Icon, label, active, badge, collapsed }: { to?: any; i
 /** The Virral apps, in the shared order. Only Content is live here; the others stay "Sắp có" until the apps are joined. */
 const APP_ICONS = { social: ArrowLeftRight, content: PenLine, website: Globe };
 const APPS = VIRRAL_APPS.map((a) => ({
-  name: a.id === "content" ? "Skipli Content Media" : `Skipli ${a.name}`, // the full name only shows in the popover
+  name: a.id === "content" ? "Skipli Content Media" : a.name, // Content's full name only shows in the popover
   icon: APP_ICONS[a.id],
   current: a.id === "content",
 }));
@@ -61,23 +98,23 @@ const APPS = VIRRAL_APPS.map((a) => ({
  * App switcher (§2), as in Skipli Social: one trigger (logo, short name "Skipli Content", ⇅) and a 240px
  * popover with one line per app. Escape and outside click close it; Escape puts focus back on the trigger.
  */
-function AppSwitcher({ collapsed }: { collapsed?: any; }) {
+function AppSwitcher({ collapsed }: { collapsed?: boolean }) {
   const [open, setOpen] = useState(false);
-  const box = useRef<any>(null);
-  const trigger = useRef<any>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const { pathname } = useLocation();
   useEffect(() => {
     setOpen(false);
   }, [pathname]);
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: { key: string; stopImmediatePropagation: () => void; }) => {
+    const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       e.stopImmediatePropagation(); // Escape closes this popover only, not the phone menu around it
       setOpen(false);
       trigger.current?.focus();
     };
-    const onDown = (e: { target: any; }) => !box.current?.contains(e.target) && setOpen(false);
+    const onDown = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
     window.addEventListener("keydown", onKey, true); // capture: runs before the shell's own Escape handler
     window.addEventListener("pointerdown", onDown);
     return () => {
@@ -86,20 +123,39 @@ function AppSwitcher({ collapsed }: { collapsed?: any; }) {
     };
   }, [open]);
   return (
-    <div className="vx-switch" ref={box}>
-      <button ref={trigger} type="button" className="vx-switch-btn" aria-expanded={open} aria-haspopup="menu" aria-label="Đổi ứng dụng" onClick={() => setOpen((v) => !v)} title={collapsed ? "Skipli Content" : undefined}>
-        <Logo className="vx-logo" size={28} />
-        <span className="vx-switch-name" translate="no">Skipli Content</span>
-        <ChevronsUpDown size={16} className="vx-switch-chev" aria-hidden="true" />
+    <div className="relative min-w-0" ref={box}>
+      <button
+        ref={trigger}
+        type="button"
+        className={cx("flex cursor-pointer items-center gap-2.5 rounded-lg border-0 bg-transparent [font:inherit] whitespace-nowrap text-ink hover:bg-sunken", collapsed ? "p-1" : "-ml-1 py-1 pr-2 pl-1")}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        aria-label="Đổi ứng dụng"
+        onClick={() => setOpen((v) => !v)}
+        title={collapsed ? "Skipli Content" : undefined}
+      >
+        <Logo className={LOGO} size={28} />
+        {!collapsed && (
+          <>
+            <span className="text-[15px] leading-[1.25] font-semibold tracking-[-.015em] whitespace-nowrap" translate="no">Skipli Content</span>
+            <ChevronsUpDown size={16} className="shrink-0 text-ink-subtle" aria-hidden="true" />
+          </>
+        )}
       </button>
       {open && (
-        <div className="vx-switch-pop" role="menu">
-          <div className="vx-switch-head">Ứng dụng Skipli</div>
+        <div className={cx(POP, "top-[calc(100%+6px)] left-0 z-40 w-60 p-1 shadow-[0_8px_24px_rgb(28_25_23/.12)]")} role="menu">
+          <div className="px-2.5 pt-1.5 pb-1 text-[11px] font-semibold tracking-[.06em] text-ink-subtle uppercase">Ứng dụng Skipli</div>
           {APPS.map(({ name, icon: Icon, current }) => (
-            <div key={name} className={current ? "vx-app is-current" : "vx-app"} role="menuitem" aria-disabled={!current} aria-current={current || undefined}>
-              <Icon size={16} className="vx-app-icon" aria-hidden="true" />
-              <span className="vx-app-name" translate="no">{name}</span>
-              {current ? <Check size={16} className="vx-app-check" aria-label="Đang dùng" /> : <small className="vx-app-soon">Sắp có</small>}
+            <div
+              key={name}
+              className={cx("flex cursor-default items-center gap-2.5 rounded-lg px-2.5 py-2 text-[14px]", current ? "bg-sunken font-medium text-ink" : "text-ink-subtle")}
+              role="menuitem"
+              aria-disabled={!current}
+              aria-current={current || undefined}
+            >
+              <Icon size={16} className="shrink-0" aria-hidden="true" />
+              <span className="min-w-0 flex-1 truncate" translate="no">{name}</span>
+              {current ? <Check size={16} className="shrink-0 text-brand-600" aria-label="Đang dùng" /> : <small className="shrink-0 text-[11px] text-ink-subtle">Sắp có</small>}
             </div>
           ))}
         </div>
@@ -109,46 +165,60 @@ function AppSwitcher({ collapsed }: { collapsed?: any; }) {
 }
 
 /** Footer: avatar, name and restaurant; opens the account menu (language, theme, credits, sign out). */
-function AccountMenu({ collapsed }: { collapsed?: any; }) {
+function AccountMenu({ collapsed }: { collapsed?: boolean }) {
   const { user } = useAuth();
   const { credits } = useJobs();
   const { dark, toggle } = useTheme();
   const [open, setOpen] = useState(false);
-  const box = useRef<any>(null);
+  const box = useRef<HTMLDivElement>(null);
   useDismiss(open, setOpen, box);
   if (!user) return null;
   const label = user.name || user.contact;
   const initials = label.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
   const lang = getLang();
   return (
-    <div className="vx-account" ref={box}>
-      <button type="button" className="vx-account-btn" aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen((v) => !v)} title={collapsed ? label : undefined}>
-        <span className="vx-avatar" aria-hidden="true">{initials}</span>
-        <span className="vx-label vx-account-text">
-          <b>{label}</b>
-          {user.restaurant && <small translate="no">{user.restaurant}</small>}
-        </span>
+    <div className="relative min-w-0 flex-1" ref={box}>
+      <button
+        type="button"
+        className={cx("flex w-full cursor-pointer items-center gap-2.5 rounded-lg border-0 bg-transparent text-left [font:inherit] text-ink hover:bg-sunken", collapsed ? "p-1" : "px-2 py-1.5")}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        onClick={() => setOpen((v) => !v)}
+        title={collapsed ? label : undefined}
+      >
+        <span className="grid size-7 shrink-0 place-items-center rounded-full border border-line bg-sunken text-[11.5px] font-semibold text-ink-muted" aria-hidden="true">{initials}</span>
+        <Label collapsed={collapsed} className="grid min-w-0 leading-[1.25]">
+          <b className="truncate text-[13px] font-semibold">{label}</b>
+          {user.restaurant && <small className="text-[12px] text-ink-subtle" translate="no">{user.restaurant}</small>}
+        </Label>
       </button>
       {open && (
-        <div className="vx-pop vx-account-pop" role="menu">
-          <div className="vx-pop-head">
-            <b>{label}</b>
-            <small>{user.contact}{user.role === "admin" ? " · Quản trị" : ""}</small>
+        <div className={cx(POP, "bottom-[calc(100%+8px)] left-0 z-30 grid w-62 gap-0.5 p-1.5 shadow-[0_12px_32px_-12px_rgb(28_25_23/.25)]")} role="menu">
+          <div className="mb-1 grid border-b border-line px-2.5 pt-2 pb-2.5">
+            <b className="text-[14px] font-semibold">{label}</b>
+            <small className="text-[12px] font-normal text-ink-subtle">{user.contact}{user.role === "admin" ? " · Quản trị" : ""}</small>
           </div>
-          <button type="button" role="menuitem" onClick={() => setLang(lang === "en" ? "vi" : "en")}><Languages size={16} /><span translate="no">{lang === "en" ? "Tiếng Việt" : "English"}</span></button>
-          <button type="button" role="menuitem" onClick={toggle}>{dark ? <Sun size={16} /> : <Moon size={16} />}{dark ? "Giao diện sáng" : "Giao diện tối"}</button>
+          <button type="button" role="menuitem" className={MENU_ROW} onClick={() => setLang(lang === "en" ? "vi" : "en")}>
+            <Languages size={16} />
+            <span className="grid leading-[1.3]" translate="no">{lang === "en" ? "Tiếng Việt" : "English"}</span>
+          </button>
+          <button type="button" role="menuitem" className={MENU_ROW} onClick={toggle}>{dark ? <Sun size={16} /> : <Moon size={16} />}{dark ? "Giao diện sáng" : "Giao diện tối"}</button>
           {typeof credits === "number" && (
-            <Link role="menuitem" to={`${CONTENT}/settings/billing`}><Zap size={16} />{credits} credit · Nạp thêm</Link>
+            <Link role="menuitem" className={MENU_ROW} to={`${CONTENT}/settings/billing`}><Zap size={16} />{credits} credit · Nạp thêm</Link>
           )}
-          {user.role === "admin" && <Link role="menuitem" to={`${CONTENT}/admin`}><Shield size={16} />Quản lý tài khoản</Link>}
-          <button type="button" role="menuitem" onClick={logout}><LogOut size={16} />Đăng xuất</button>
+          {user.role === "admin" && <Link role="menuitem" className={MENU_ROW} to={`${CONTENT}/admin`}><Shield size={16} />Quản lý tài khoản</Link>}
+          <button type="button" role="menuitem" className={MENU_ROW} onClick={logout}><LogOut size={16} />Đăng xuất</button>
         </div>
       )}
     </div>
   );
 }
 
-function Sidebar({ collapsed, onCollapse, onSearch }: { collapsed?: any; onCollapse: (...args: any[]) => any; onSearch: (...args: any[]) => any; }) {
+/** The sidebar column, as a sticky rail on wide screens or inside the phone drawer. `vx-side` stays as a hook for the bell's CSS. */
+const SIDE = "vx-side flex flex-col gap-1.5 border-r border-line bg-surface pt-3.5 pb-3";
+const SCROLL = "overflow-x-hidden overflow-y-auto";
+
+function Sidebar({ collapsed = false, inDrawer = false, onCollapse, onSearch }: { collapsed?: boolean; inDrawer?: boolean; onCollapse: () => void; onSearch: () => void }) {
   const { pathname, search } = useLocation();
   const { notices } = useJobs();
   // On a tool page the sidebar follows the tool's goal: research and review tools light "Nghiên cứu"
@@ -160,11 +230,11 @@ function Sidebar({ collapsed, onCollapse, onSearch }: { collapsed?: any; onColla
   const onRivals = pathname.startsWith(`${CONTENT}/competitors`);
   const unread = notices.filter((n) => !n.read).length; // runs that finished and are not opened yet
   // Only Content's own pages (§2): Social and Website live in the app switcher.
-  const groups = [
+  const groups: { label?: string; items: NavItem[] }[] = [
     {
       items: [
         { to: CONTENT, icon: Home, label: "Trang chủ" },
-        { to: `${CONTENT}/tools?goal=research`, icon: Telescope, label: "Nghiên cứu", active: (onTools && goal === "research") },
+        { to: `${CONTENT}/tools?goal=research`, icon: Telescope, label: "Nghiên cứu", active: onTools && goal === "research" },
         { to: `${CONTENT}/tools?goal=create`, icon: Sparkles, label: "Tạo nội dung", active: onTools && goal !== "research" },
         { to: `${CONTENT}/history`, icon: Clock, label: "Lịch sử", badge: unread, active: pathname.startsWith(`${CONTENT}/history`) || pathname.startsWith(`${CONTENT}/runs`) },
       ],
@@ -181,32 +251,49 @@ function Sidebar({ collapsed, onCollapse, onSearch }: { collapsed?: any; onColla
       items: [{ to: `${CONTENT}/settings`, icon: Settings, label: "Cài đặt", active: pathname.startsWith(`${CONTENT}/settings`) || pathname.startsWith(`${CONTENT}/admin`) }],
     },
   ];
+  const collapseLabel = collapsed ? "Mở rộng thanh bên" : "Thu gọn thanh bên";
   return (
     <>
-      <div className="vx-side-top">
+      {/* top row: 64px tall, 16px from the left edge, 8px from the right (the sidebar pads 14px 12px) */}
+      <div className={cx("flex items-center", collapsed ? "mb-2 flex-col justify-center gap-2" : "-mt-3.5 mr-[-4px] mb-0.5 ml-1 h-16 justify-between gap-1")}>
         <AppSwitcher collapsed={collapsed} />
-        <button type="button" className="vx-icon-btn vx-collapse" onClick={onCollapse} aria-label={collapsed ? "Mở rộng thanh bên" : "Thu gọn thanh bên"} title={collapsed ? "Mở rộng thanh bên" : "Thu gọn thanh bên"}>
-          {collapsed ? <ChevronsRight size={16} /> : <ChevronsLeft size={16} />}
-        </button>
+        {!inDrawer && (
+          <button type="button" className={cx(ICON_BTN, "size-9", !collapsed && "ml-auto")} onClick={onCollapse} aria-label={collapseLabel} title={collapseLabel}>
+            {collapsed ? <ChevronsRight size={18} /> : <ChevronsLeft size={18} />}
+          </button>
+        )}
       </div>
-      <Link className="vx-btn primary vx-create-btn" to={`${CONTENT}/tools?goal=research`} title={collapsed ? "Nghiên cứu mới" : undefined}>
+      <Link
+        className={cx(
+          "mb-1 inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-lg border border-brand-600 bg-brand-600 font-sans text-[14px] leading-[normal] font-medium text-white no-underline hover:border-brand-700 hover:bg-brand-700",
+          collapsed ? "w-10 p-0" : "w-full px-3.5",
+        )}
+        to={`${CONTENT}/tools?goal=research`}
+        title={collapsed ? "Nghiên cứu mới" : undefined}
+      >
         <Plus size={16} aria-hidden="true" />
-        <span className="vx-label">Nghiên cứu mới</span>
+        <Label collapsed={collapsed}>Nghiên cứu mới</Label>
       </Link>
-      <button type="button" className="vx-item vx-search" onClick={onSearch} title={collapsed ? "Tìm nhanh" : undefined}>
+      <button
+        type="button"
+        className={cx(ROW, "bg-transparent text-ink-muted hover:bg-sunken hover:text-ink [&>svg]:text-ink-subtle", collapsed ? "w-10 justify-center p-0" : "w-full px-2.5")}
+        onClick={onSearch}
+        title={collapsed ? "Tìm nhanh" : undefined}
+      >
         <Search size={18} aria-hidden="true" />
-        <span className="vx-label">Tìm nhanh</span>
-        <kbd className="vx-label">⌘K</kbd>
+        <Label collapsed={collapsed} className="min-w-0 flex-1">Tìm nhanh</Label>
+        {!collapsed && <kbd className="min-w-0 shrink-0 truncate rounded-[5px] border border-line px-[5px] py-px font-sans text-[11px] font-medium text-ink-subtle">⌘K</kbd>}
       </button>
-      <nav className="vx-nav" aria-label="Điều hướng">
+      <nav className="mt-2 grid gap-3.5" aria-label="Điều hướng">
         {groups.map((g, i) => (
-          <div key={i} className="vx-group">
-            {g.label && <span className="vx-group-label vx-label">{g.label}</span>}
+          <div key={i} className={cx("grid gap-0.5", collapsed && "justify-items-center", collapsed && i > 0 && "border-t border-line pt-3")}>
+            {g.label && <Label collapsed={collapsed} className="px-2.5 pb-1 text-[11px] font-semibold tracking-[.06em] text-ink-subtle uppercase">{g.label}</Label>}
             {g.items.map((it) => <Item key={it.label} {...it} collapsed={collapsed} />)}
           </div>
         ))}
       </nav>
-      <div className="vx-side-foot">
+      {/* `vx-side-foot` stays as a hook for the bell's CSS */}
+      <div className={cx("vx-side-foot mt-auto flex items-center gap-1.5 border-t border-line pt-2.5", collapsed && "flex-col")}>
         <AccountMenu collapsed={collapsed} />
         <Bell />
       </div>
@@ -217,6 +304,7 @@ function Sidebar({ collapsed, onCollapse, onSearch }: { collapsed?: any; onColla
 /**
  * Virral shell for Content (§2, §7): left sidebar (collapsible to an icon rail), a phone top bar with an
  * off-canvas menu, and the page area. No top bar, backdrop, footer or mascot inside the app.
+ * `vx` on the root carries the page colours and font that the pages' own CSS still reads.
  */
 export default function Shell() {
   const { pathname, search } = useLocation();
@@ -231,7 +319,7 @@ export default function Shell() {
   });
   const [drawer, setDrawer] = useState(false);
   const [palette, setPalette] = useState(false);
-  const [needCredits, setNeedCredits] = useState<any>(null);
+  const [needCredits, setNeedCredits] = useState<string | null>(null);
   const closePalette = useCallback(() => setPalette(false), []);
 
   useEffect(() => {
@@ -272,31 +360,32 @@ export default function Shell() {
   }
 
   return (
-    <div className={collapsed ? "vx is-collapsed" : "vx"}>
-      <header className="vx-topbar">
-        <button type="button" className="vx-icon-btn" onClick={() => setDrawer(true)} aria-label="Mở menu" aria-expanded={drawer}>
+    <div className={cx("vx grid min-h-dvh phone:grid-cols-[minmax(0,1fr)]", collapsed ? "grid-cols-[64px_minmax(0,1fr)]" : "grid-cols-[256px_minmax(0,1fr)]")}>
+      <header className="vx-topbar sticky top-0 z-20 hidden h-14 items-center justify-between gap-2 border-b border-line bg-surface px-2 phone:flex">
+        <button type="button" className={cx(ICON_BTN, "size-8")} onClick={() => setDrawer(true)} aria-label="Mở menu" aria-expanded={drawer}>
           <Menu size={20} />
         </button>
-        <Link className="vx-brand" to={CONTENT}>
-          <Logo className="vx-logo" size={28} />
+        <Link className="inline-flex items-center gap-2.5 text-[15px] font-semibold tracking-[-.01em] text-ink no-underline" to={CONTENT}>
+          <Logo className={LOGO} size={28} />
           <span translate="no">Skipli Content Media</span>
         </Link>
         <Bell />
       </header>
-      <aside className="vx-side" aria-label="Thanh bên">
+      {/* The collapsed rail doesn't scroll, so its menus can open over the page instead of being cut off at 64px. */}
+      <aside className={cx(SIDE, "sticky top-0 h-dvh phone:hidden", collapsed ? "z-10 items-center overflow-visible px-2.5" : cx(SCROLL, "px-3"))} aria-label="Thanh bên">
         <Sidebar collapsed={collapsed} onCollapse={collapse} onSearch={() => setPalette(true)} />
       </aside>
       {drawer && (
-        <div className="vx-drawer" role="dialog" aria-modal="true" aria-label="Menu">
-          <div className="vx-drawer-scrim" onClick={() => setDrawer(false)} />
-          <aside className="vx-side vx-drawer-panel">
-            <button type="button" className="vx-icon-btn vx-drawer-close" onClick={() => setDrawer(false)} aria-label="Đóng menu"><X size={18} /></button>
-            <Sidebar collapsed={false} onCollapse={() => setDrawer(false)} onSearch={() => { setDrawer(false); setPalette(true); }} />
+        <div className="fixed inset-0 z-40" role="dialog" aria-modal="true" aria-label="Menu">
+          <div className="absolute inset-0 bg-[rgb(28_25_23/.4)]" onClick={() => setDrawer(false)} />
+          <aside className={cx(SIDE, SCROLL, "absolute inset-y-0 left-0 h-full w-[min(288px,86vw)] px-3 shadow-[8px_0_32px_-12px_rgb(28_25_23/.4)]")}>
+            <button type="button" className={cx(ICON_BTN, "absolute top-3.5 right-2.5 z-1 size-8")} onClick={() => setDrawer(false)} aria-label="Đóng menu"><X size={18} /></button>
+            <Sidebar inDrawer onCollapse={() => setDrawer(false)} onSearch={() => { setDrawer(false); setPalette(true); }} />
           </aside>
         </div>
       )}
-      <main className="vx-main">
-        <div className="vx-page">
+      <main className="min-w-0">
+        <div className="mx-auto max-w-[1240px] px-8 pt-8 pb-24 phone:px-4 phone:pt-5">
           <Suspense fallback={<div className="page-loading" aria-label="Đang tải" />}>
             <Outlet />
           </Suspense>

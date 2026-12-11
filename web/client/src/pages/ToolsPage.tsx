@@ -8,6 +8,8 @@ import { ACTIVE, GOALS, skillById } from "../lib/constants.js";
 import { GUIDE } from "../lib/skillGuide.js";
 import { CONTENT } from "../lib/routes.js";
 import { ToolArt } from "../lib/toolIcons.tsx";
+import { CARD, CHIP, LIST, MUTED, SEARCH_FIELD, SECTION, SECTION_HEAD, STACK, TABS, TOOLBAR, row, rowMain, tab, tag } from "../components/ui.ts";
+import { cx } from "../lib/cx.ts";
 
 /** /content/tools (§3.2): every Content tool in one searchable list, grouped by goal; ?goal= picks a tab, ?q= searches. */
 export default function ToolsPage() {
@@ -29,7 +31,7 @@ export default function ToolsPage() {
   const live = (s: Skill) => jobs.filter((j) => j.type === s.type && ACTIVE.has(j.status)).length;
 
   return (
-    <div className="vx-stack">
+    <div className={STACK}>
       <PageHeader
         crumbs={[{ to: CONTENT, label: "Content" }, { label: "Công cụ" }]}
         title="Công cụ"
@@ -41,37 +43,37 @@ export default function ToolsPage() {
           </>
         }
       />
-      <div className="vx-toolbar">
-        <nav className="vx-tabs" aria-label="Nhóm công cụ">
-          <button type="button" className={!goal ? "vx-tab on" : "vx-tab"} onClick={() => set({ goal: "" })}>Tất cả</button>
+      <div className={TOOLBAR}>
+        <nav className={TABS} data-tabs="" aria-label="Nhóm công cụ">
+          <button type="button" className={tab(!goal)} onClick={() => set({ goal: "" })}>Tất cả</button>
           {GOALS.map((g) => (
-            <button key={g.id} type="button" className={goal === g.id ? "vx-tab on" : "vx-tab"} onClick={() => set({ goal: g.id })}>
+            <button key={g.id} type="button" className={tab(goal === g.id)} onClick={() => set({ goal: g.id })}>
               {g.title} <small>{g.skills.length}</small>
             </button>
           ))}
         </nav>
-        <label className="vx-search-field">
+        <label className={SEARCH_FIELD}>
           <Search size={16} aria-hidden="true" />
           <input type="search" value={q} onChange={(e) => set({ q: e.target.value })} placeholder="Tìm công cụ: video, review, hashtag…" aria-label="Tìm công cụ" autoFocus />
         </label>
       </div>
-      {groups.length === 0 && <p className="vx-muted">Không có công cụ nào khớp “{q}”.</p>}
+      {groups.length === 0 && <p className={MUTED}>Không có công cụ nào khớp “{q}”.</p>}
       {groups.map((g) => (
-        <section key={g.id} className="vx-section">
-          <header className="vx-section-head">
+        <section key={g.id} className={SECTION}>
+          <header className={SECTION_HEAD}>
             <h2>{g.title}</h2>
             <small>{g.desc}</small>
           </header>
-          <ul className="vx-card vx-list">
+          <ul className={cx(CARD, LIST)}>
             {g.tools.map((s) => (
-              <li key={s.id} className="vx-row vx-tool-row">
+              <li key={s.id} className={row("tool")}>
                 <ToolArt id={s.id} />
-                <Link className="vx-row-main" to={s.path}>
-                  <b>{s.title}{s.status === "soon" && <em className="vx-tag">Sắp có</em>}{live(s) > 0 && <em className="vx-tag is-live">{live(s)} đang chạy</em>}</b>
+                <Link className={rowMain("tool")} to={s.path}>
+                  <b>{s.title}{s.status === "soon" && <em className={tag()}>Sắp có</em>}{live(s) > 0 && <em className={tag(true)}>{live(s)} đang chạy</em>}</b>
                   <small>{s.pitch}</small>
                 </Link>
-                <span className="vx-perks">
-                  {(GUIDE[s.id as keyof typeof GUIDE]?.perks ?? []).slice(0, 2).map((p) => <span key={p} className="vx-chip">{p}</span>)}
+                <span className="flex shrink-0 gap-1.5 narrow:hidden">
+                  {(GUIDE[s.id as keyof typeof GUIDE]?.perks ?? []).slice(0, 2).map((p) => <span key={p} className={CHIP}>{p}</span>)}
                 </span>
                 <Link className="btn small" to={s.path}>Mở</Link>
               </li>

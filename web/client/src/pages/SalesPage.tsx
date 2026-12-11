@@ -102,7 +102,7 @@ export default function SalesPage() {
                   </label>
                 ))}
               </div>
-              <div className="sales-preview">
+              <div className="mt-2.5 overflow-x-auto rounded-xl border border-(--line) [&_:is(th,td)]:border-b [&_:is(th,td)]:border-(--line) [&_:is(th,td)]:px-[9px] [&_:is(th,td)]:py-1.5 [&_:is(th,td)]:text-left [&_:is(th,td)]:whitespace-nowrap [&_table]:w-full [&_table]:border-collapse [&_table]:text-[12.5px] [&_th]:bg-(--surface-2) [&_th]:font-bold">
                 <table>
                   <thead><tr>{sheet.headers.map((h: any, i: any) => <th key={i}>{h}</th>)}</tr></thead>
                   <tbody>{sheet.preview.map((r: any, i: any) => <tr key={i}>{sheet.headers.map((_: any, j: any) => <td key={j}>{String(r[j] ?? "")}</td>)}</tr>)}</tbody>

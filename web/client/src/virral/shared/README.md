@@ -6,8 +6,8 @@ Shared look for every Virral app (Social, Content, later Website). Source of tru
 | File | What it is |
 |---|---|
 | `theme.css` | Tailwind v4 `@theme` tokens: colours, font, radius, shadows. Also plain CSS variables. |
-| `Logo.tsx` | `Logo` (the mark) and `Wordmark` ("virral"). Placeholder mark: "Repost loop". |
-| `logo.svg` | The mark as a file (favicons, emails). |
+| `Logo.tsx` | `Logo` = the Skipli logo (each app's `public/skipli-logo.png`), used for now. `VirralMark` / `Wordmark` kept for the Virral brand later. |
+| `logo.svg` | The Virral mark as a file (not used yet). |
 | `module.ts` | `VirralModule` manifest type + `VIRRAL_APPS` (app switcher list). |
 
 Where the copies go:

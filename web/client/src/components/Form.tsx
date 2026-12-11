@@ -33,12 +33,12 @@ export function Segmented({ name, options, value, onChange, label }: { name?: st
 /** Submit button row with the expected duration next to it. */
 export function SubmitRow({ busy, label, eta }: { busy?: boolean; label?: ReactNode; eta?: ReactNode }) {
   return (
-    <div className="submit-row">
+    <div className="mt-1 flex flex-wrap items-center gap-x-[18px] gap-y-3.5">
       <button className="btn primary big" type="submit" disabled={busy}>
         {busy ? "Đang gửi…" : label}
         <span aria-hidden="true">→</span>
       </button>
-      {eta && <span className="submit-eta">Mất khoảng {eta}</span>}
+      {eta && <span className="text-[14px] text-(--muted)">Mất khoảng {eta}</span>}
     </div>
   );
 }

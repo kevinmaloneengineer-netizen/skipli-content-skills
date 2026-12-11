@@ -12,14 +12,16 @@ import { ago } from "../lib/format.ts";
 import { CONTENT, rivalPath, runPath, toolPath, turnIntoPost } from "../lib/routes.js";
 import { ToolArt, ToolIcon } from "../lib/toolIcons.tsx";
 import type { Job } from "../lib/types.ts";
+import { CARD, CARD_FOOT, EMPTY, EMPTY_SMALL, LINK, LIST, MUTED, RATING, ROW_ICON, SECTION, SECTION_HEAD, SKELETON, STACK, row, rowMain } from "../components/ui.ts";
+import { cx } from "../lib/cx.ts";
 
 // A new restaurant's first four: research a rival, write, read reviews, make a video.
 const STARTERS = ["reels", "write", "maps", "video"];
 
 function Section({ title, action, children }: { title?: any; action?: any; children?: ReactNode; }) {
   return (
-    <section className="vx-section">
-      <header className="vx-section-head">
+    <section className={SECTION}>
+      <header className={SECTION_HEAD}>
         <h2>{title}</h2>
         {action}
       </header>
@@ -43,20 +45,20 @@ function Continue({ jobs, loaded }: { jobs: Job[]; loaded: boolean }) {
     }
   }
   return (
-    <Section title="Tiếp tục" action={<Link className="vx-link" to={`${CONTENT}/history`}>Lịch sử <ArrowRight size={14} /></Link>}>
-      {!loaded ? <div className="vx-card"><Skeleton rows={4} /></div> : !jobs.length ? (
-        <div className="vx-card vx-empty-small">
+    <Section title="Tiếp tục" action={<Link className={LINK} to={`${CONTENT}/history`}>Lịch sử <ArrowRight size={14} /></Link>}>
+      {!loaded ? <div className={CARD}><Skeleton rows={4} /></div> : !jobs.length ? (
+        <div className={cx(CARD, EMPTY_SMALL)}>
           <p>Chưa có lần chạy nào.</p>
           <Link className="btn small" to={`${CONTENT}/tools`}>Mở công cụ</Link>
         </div>
       ) : (
-      <ul className="vx-card vx-list">
+      <ul className={cx(CARD, LIST)}>
         {jobs.slice(0, 5).map((j) => {
           const skill = skillByType(j.type);
           return (
-            <li key={j.id} className="vx-row">
-              <span className="vx-row-icon"><ToolIcon id={skill?.id} size={16} /></span>
-              <Link className="vx-row-main" to={runPath(j.id)}>
+            <li key={j.id} className={row()}>
+              <span className={ROW_ICON}><ToolIcon id={skill?.id} size={16} /></span>
+              <Link className={rowMain()} to={runPath(j.id)}>
                 <b>{j.title}</b>
                 <small>{skill?.title ?? j.type} · {ago(j.createdAt)}</small>
               </Link>
@@ -78,14 +80,14 @@ function Continue({ jobs, loaded }: { jobs: Job[]; loaded: boolean }) {
 /** Ideas: findings pulled from recent research runs, each one click from a Social draft. */
 function Ideas({ ideas }: { ideas?: any; }) {
   if (ideas && !ideas.length) return null;
-  if (!ideas) return <Section title="Ý tưởng từ nghiên cứu của bạn"><div className="vx-card"><Skeleton rows={2} /></div></Section>;
+  if (!ideas) return <Section title="Ý tưởng từ nghiên cứu của bạn"><div className={CARD}><Skeleton rows={2} /></div></Section>;
   return (
     <Section title="Ý tưởng từ nghiên cứu của bạn">
-      <ul className="vx-ideas">
+      <ul className="m-0 grid list-none gap-2 p-0">
         {ideas.map((x: any) => (
-          <li key={`${x.runId}-${x.idea}`} className="vx-card vx-idea">
-            <Lightbulb size={16} className="vx-idea-icon" aria-hidden="true" />
-            <div className="vx-idea-body">
+          <li key={`${x.runId}-${x.idea}`} className={cx(CARD, "flex items-center gap-3 px-4 py-3.5 phone:flex-wrap phone:items-start phone:[&>.btn]:ml-7")}>
+            <Lightbulb size={16} className="shrink-0 text-warning-500" aria-hidden="true" />
+            <div className="min-w-0 flex-1 phone:basis-[calc(100%-28px)] [&_p]:m-0 [&_p]:text-[14px] [&_small]:text-[12.5px] [&_small]:text-ink-subtle [&_small_a]:text-ink-muted">
               <p>{x.text}</p>
               <small>
                 Nguồn: <Link to={runPath(x.runId)}>{x.source}</Link> · {ago(x.at)}
@@ -113,16 +115,16 @@ function QuickStart({ jobs }: { jobs: Job[] }) {
   }, [jobs]);
   return (
     <Section title="Bắt đầu nhanh">
-      <div className="vx-card">
-        <ul className="vx-list">
+      <div className={CARD}>
+        <ul className={LIST}>
           {tools.map((s) => (
-            <li key={s.id} className="vx-row is-tight">
+            <li key={s.id} className={row("tight")}>
               <ToolArt id={s.id} size="sm" />
-              <Link className="vx-row-main" to={s.path}><b>{s.title}</b></Link>
+              <Link className={rowMain("tight")} to={s.path}><b>{s.title}</b></Link>
             </li>
           ))}
         </ul>
-        <Link className="vx-card-foot" to={`${CONTENT}/tools`}>Tất cả {CONTENT_TOOLS.length} công cụ <ArrowRight size={14} aria-hidden="true" /></Link>
+        <Link className={CARD_FOOT} to={`${CONTENT}/tools`}>Tất cả {CONTENT_TOOLS.length} công cụ <ArrowRight size={14} aria-hidden="true" /></Link>
       </div>
     </Section>
   );
@@ -132,36 +134,36 @@ function QuickStart({ jobs }: { jobs: Job[] }) {
 function Competitors({ list }: { list?: any; }) {
   const top = [...(list ?? [])].sort((a, b) => Number(!!b.watch) - Number(!!a.watch)).slice(0, 5);
   return (
-    <Section title="Đối thủ" action={list?.length > 0 && <Link className="vx-link" to={`${CONTENT}/competitors`}>Tất cả <ArrowRight size={14} /></Link>}>
-      <div className="vx-card">
+    <Section title="Đối thủ" action={list?.length > 0 && <Link className={LINK} to={`${CONTENT}/competitors`}>Tất cả <ArrowRight size={14} /></Link>}>
+      <div className={CARD}>
         {!list ? (
           <Skeleton rows={3} />
         ) : (
-          <ul className="vx-list">
+          <ul className={LIST}>
             {top.map((c) => {
               const rated = (c.watch?.history ?? []).filter((h: any) => h.rating != null);
               const last = rated.at(-1);
               const prev = rated.at(-2);
               const change = last && prev ? Math.round((last.rating - prev.rating) * 10) / 10 : 0;
               return (
-                <li key={c.key} className="vx-row is-tight">
-                  <Link className="vx-row-main" to={rivalPath(c.key)}>
+                <li key={c.key} className={row("tight")}>
+                  <Link className={rowMain("tight")} to={rivalPath(c.key)}>
                     <b>{c.name}</b>
                   </Link>
                   {last ? (
-                    <span className="vx-rating">
+                    <span className={RATING}>
                       <Star size={13} aria-hidden="true" />{last.rating.toFixed(1)}
                       <i className={change > 0 ? "up" : change < 0 ? "down" : undefined}>{change > 0 ? `↑${change.toFixed(1)}` : change < 0 ? `↓${Math.abs(change).toFixed(1)}` : "—"}</i>
                     </span>
                   ) : (
-                    <small className="vx-muted">{ago(c.lastAt)}</small>
+                    <small className={MUTED}>{ago(c.lastAt)}</small>
                   )}
                 </li>
               );
             })}
           </ul>
         )}
-        <Link className="vx-card-foot" to={`${CONTENT}/tools?goal=research`}><Plus size={14} aria-hidden="true" />Thêm đối thủ</Link>
+        <Link className={CARD_FOOT} to={`${CONTENT}/tools?goal=research`}><Plus size={14} aria-hidden="true" />Thêm đối thủ</Link>
       </div>
     </Section>
   );
@@ -170,7 +172,7 @@ function Competitors({ list }: { list?: any; }) {
 /** Grey bars while a box loads (§2: skeletons, not spinners). */
 function Skeleton({ rows = 3 }: { rows?: any; }) {
   return (
-    <div className="vx-skeleton" aria-label="Đang tải">
+    <div className={SKELETON} aria-label="Đang tải">
       {Array.from({ length: rows }, (_, i) => <span key={i} />)}
     </div>
   );
@@ -202,17 +204,17 @@ export default function ContentHome() {
   // A brand-new restaurant: one empty state, the first competitor and three tools to try.
   if (fresh) {
     return (
-      <div className="vx-stack">
+      <div className={STACK}>
         {header}
-        <section className="vx-card vx-empty">
+        <section className={cx(CARD, EMPTY)}>
           <h2>Thêm đối thủ đầu tiên</h2>
           <p>Dán link fanpage, kênh Reels hoặc Google Maps của một quán đối thủ. Kết quả và ý tưởng đăng bài sẽ hiện ở đây.</p>
           <Link className="btn primary" to={toolPath("maps")}><Plus size={16} aria-hidden="true" />Thêm đối thủ đầu tiên</Link>
-          <ul className="vx-list vx-empty-tools">
+          <ul className={cx(LIST, "mt-5 border-t border-line")}>
             {STARTERS.filter((id) => id !== "maps").map(skillById).filter((s) => s !== undefined).slice(0, 3).map((s) => (
-              <li key={s.id} className="vx-row is-tight">
-                <span className="vx-row-icon"><ToolIcon id={s.id} size={16} /></span>
-                <Link className="vx-row-main" to={s.path}><b>{s.title}</b><small>{s.short}</small></Link>
+              <li key={s.id} className={row("flush")}>
+                <span className={ROW_ICON}><ToolIcon id={s.id} size={16} /></span>
+                <Link className={rowMain("flush")} to={s.path}><b>{s.title}</b><small>{s.short}</small></Link>
               </li>
             ))}
           </ul>
@@ -222,14 +224,14 @@ export default function ContentHome() {
   }
 
   return (
-    <div className="vx-stack">
+    <div className={STACK}>
       {header}
-      <div className="vx-home">
-        <div className="vx-home-main">
+      <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-6 [align-items:start] narrow:grid-cols-[minmax(0,1fr)]">
+        <div className="grid min-w-0 gap-6">
           <Continue jobs={jobs} loaded={loaded} />
           <Ideas ideas={ideas} />
         </div>
-        <div className="vx-home-side">
+        <div className="grid min-w-0 gap-6">
           <QuickStart jobs={jobs} />
           <Competitors list={rivals} />
         </div>

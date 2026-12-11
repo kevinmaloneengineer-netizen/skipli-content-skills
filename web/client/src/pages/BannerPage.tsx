@@ -5,6 +5,11 @@ import SkillShell, { Notes } from "../components/SkillShell.tsx";
 import FilePick from "../components/FilePick.tsx";
 import { loadImage } from "../lib/image.ts";
 import { getLang } from "../lib/i18n.js";
+import { cx } from "../lib/cx.ts";
+import { OPTIONS, TOOL_LAYOUT, TOOL_PREVIEW, option } from "../components/ui.ts";
+
+/** An occasion button: a small gradient tile in the occasion's colours, then its name. */
+const OCCASION = "flex cursor-pointer items-center gap-[9px] rounded-xl border-[1.5px] bg-(--field) px-2.5 py-2 text-left [font-family:inherit] [line-height:inherit] text-[13px] font-semibold text-(--ink) [&_span]:size-[22px] [&_span]:flex-none [&_span]:rounded-[7px] [&_span]:bg-[linear-gradient(135deg,var(--bn-a),var(--bn-b))] [&_span]:shadow-[inset_0_0_0_3px_color-mix(in_srgb,var(--bn-c)_70%,transparent)]";
 import { LAYOUTS, OCCASIONS, SIZES, drawBanner } from "../lib/banner.ts";
 
 const words = (id: string) => {
@@ -67,12 +72,12 @@ export default function BannerPage() {
 
   return (
     <SkillShell id="event-banner" wide>
-      <div className="bn-layout">
+      <div className={TOOL_LAYOUT}>
         <div className="form-card">
           <Field label="Dịp">
-            <div className="bn-occasions" role="radiogroup">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-[7px]" role="radiogroup">
               {OCCASIONS.map((o) => (
-                <button key={o.id} type="button" role="radio" aria-checked={occasion === o.id} className={occasion === o.id ? "bn-occ on" : "bn-occ"} style={{ "--bn-a": o.bg[0], "--bn-b": o.bg[1], "--bn-c": o.accent }} onClick={() => pick(o.id)}>
+                <button key={o.id} type="button" role="radio" aria-checked={occasion === o.id} className={cx(OCCASION, occasion === o.id ? "border-(--tone) shadow-[0_0_0_3px_var(--tone-soft)]" : "border-(--line)")} style={{ "--bn-a": o.bg[0], "--bn-b": o.bg[1], "--bn-c": o.accent }} onClick={() => pick(o.id)}>
                   <span aria-hidden="true" />
                   {o.name}
                 </button>
@@ -84,9 +89,9 @@ export default function BannerPage() {
             <FilePick accept="image/png,image/jpeg,image/webp" file={photoFile} onChange={setPhotoFile} placeholder="Chọn ảnh món hoặc ảnh quán" kind="image" />
           </div>
           <Field label="Bố cục">
-            <div className="pf-options is-qr-kind" role="radiogroup">
+            <div className={OPTIONS} role="radiogroup">
               {LAYOUTS.map(([id, name, hint]) => (
-                <button key={id} type="button" role="radio" aria-checked={layout === id} disabled={id !== "text" && !photo} className={layout === id || (!photo && id === "text") ? "pf-option on" : "pf-option"} onClick={() => setLayout(id)}>
+                <button key={id} type="button" role="radio" aria-checked={layout === id} disabled={id !== "text" && !photo} className={option(layout === id || (!photo && id === "text"))} onClick={() => setLayout(id)}>
                   <b>{name}</b>
                   <small>{id !== "text" && !photo ? "Cần ảnh món" : hint}</small>
                 </button>
@@ -105,17 +110,17 @@ export default function BannerPage() {
           </div>
           <Notes items={["Miễn phí, không trừ credit. Banner vẽ ngay trên trình duyệt của bạn.", "Không thích vị trí hoạ tiết thì bấm Đổi hoạ tiết.", "Ảnh bìa Facebook để chữ bên trái, ảnh bên phải, tránh ảnh đại diện che chữ trên điện thoại."]} />
         </div>
-        <aside className="bn-preview">
-          <div className="bn-sizes" role="radiogroup" aria-label="Khổ ảnh">
+        <aside className={TOOL_PREVIEW}>
+          <div className="flex flex-wrap gap-[5px]" role="radiogroup" aria-label="Khổ ảnh">
             {SIZES.map(([id, name]) => (
-              <button key={id} type="button" role="radio" aria-checked={size === id} className={size === id ? "on" : undefined} onClick={() => setSize(String(id))}>{name}</button>
+              <button key={id} type="button" role="radio" aria-checked={size === id} className={cx("cursor-pointer rounded-full border px-[11px] py-1.5 [font-family:inherit] [line-height:inherit] text-[12.5px] font-semibold", size === id ? "border-(--tone) bg-(--tone) text-(--tone-on)" : "border-(--line-strong) bg-(--field) text-(--ink)")} onClick={() => setSize(String(id))}>{name}</button>
             ))}
           </div>
-          <div className="bn-canvas">
+          <div className="grid place-items-center rounded-2xl bg-(--surface-2) p-2.5 [&_canvas]:h-auto [&_canvas]:max-h-[62vh] [&_canvas]:w-full [&_canvas]:rounded-lg [&_canvas]:object-contain [&_canvas]:shadow-[0_12px_28px_-16px_rgb(0_0_0/.45)]">
             <canvas ref={canvas} aria-label="Xem trước banner" />
           </div>
           {error && <p className="form-error" role="alert">{error}</p>}
-          <div className="bn-actions">
+          <div className="grid grid-cols-[auto_1fr] gap-2 [&_.btn]:justify-center">
             <button type="button" className="btn" onClick={() => setSeed((s) => s + 1)}>Đổi hoạ tiết</button>
             <button type="button" className="btn primary" onClick={download}>Tải PNG {sizeRow[2]}×{sizeRow[3]}</button>
           </div>

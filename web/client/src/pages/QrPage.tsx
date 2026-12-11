@@ -4,6 +4,7 @@ import { Field } from "../components/Form.tsx";
 import SkillShell, { Notes } from "../components/SkillShell.tsx";
 import FilePick from "../components/FilePick.tsx";
 import { loadImage } from "../lib/image.ts";
+import { COLOR_PICK, COLOR_ROW, OPTIONS, colorDot, option } from "../components/ui.ts";
 
 const KINDS = [
   ["link", "Link", "Menu, Google Maps, fanpage, đặt bàn"],
@@ -145,9 +146,9 @@ export default function QrPage() {
       <div className="qr-layout">
         <div className="form-card">
           <Field label="Mã QR dẫn tới">
-            <div className="pf-options is-qr-kind" role="radiogroup">
+            <div className={OPTIONS} role="radiogroup">
               {KINDS.map(([id, name, hint]) => (
-                <button key={id} type="button" role="radio" aria-checked={kind === id} className={kind === id ? "pf-option on" : "pf-option"} onClick={() => setKind(id)}>
+                <button key={id} type="button" role="radio" aria-checked={kind === id} className={option(kind === id)} onClick={() => setKind(id)}>
                   <b>{name}</b>
                   <small>{hint}</small>
                 </button>
@@ -174,11 +175,11 @@ export default function QrPage() {
             </Field>
           )}
           <Field label="Màu mã">
-            <div className="qr-colors">
+            <div className={COLOR_ROW}>
               {COLORS.map((c) => (
-                <button key={c} type="button" className={c === color ? "on" : undefined} style={{ background: c }} onClick={() => setColor(c)} aria-label={`Màu ${c}`} />
+                <button key={c} type="button" className={colorDot(c === color)} style={{ background: c }} onClick={() => setColor(c)} aria-label={`Màu ${c}`} />
               ))}
-              <label className="qr-color-pick" title="Màu khác"><input type="color" value={color} onChange={(e) => setColor(e.target.value)} />+</label>
+              <label className={COLOR_PICK} title="Màu khác"><input type="color" value={color} onChange={(e) => setColor(e.target.value)} />+</label>
             </div>
           </Field>
           <div className="field">
@@ -186,9 +187,9 @@ export default function QrPage() {
             <FilePick accept="image/png,image/jpeg,image/webp" file={logoFile} onChange={setLogoFile} placeholder="Chọn logo quán" kind="image" />
           </div>
           <Field label="Kiểu tải về">
-            <div className="pf-options is-qr-kind" role="radiogroup">
+            <div className={OPTIONS} role="radiogroup">
               {STYLES.map(([id, name, hint]) => (
-                <button key={id} type="button" role="radio" aria-checked={style === id} className={style === id ? "pf-option on" : "pf-option"} onClick={() => setStyle(id)}>
+                <button key={id} type="button" role="radio" aria-checked={style === id} className={option(style === id)} onClick={() => setStyle(id)}>
                   <b>{name}</b>
                   <small>{hint}</small>
                 </button>

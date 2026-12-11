@@ -25,7 +25,7 @@ export interface AssistantTool {
 
 export interface VirralModule {
   id: VirralAppId
-  name: string // "Social", "Content"
+  name: string // "Skipli Social", "Skipli Content"
   icon: LucideIcon
   basePath: string // "/social", "/content"
   nav: { label: string; to: string; icon: LucideIcon; badge?: () => Promise<number> }[]
@@ -38,7 +38,7 @@ export interface VirralModule {
 
 /** The app switcher list, same order and wording in every app. `ready` flips to true once the app is live on getvirral.com. */
 export const VIRRAL_APPS: { id: VirralAppId; name: string; basePath: string; ready: boolean }[] = [
-  { id: 'social', name: 'Social', basePath: '/social', ready: false },
-  { id: 'content', name: 'Content', basePath: '/content', ready: false },
-  { id: 'website', name: 'Website', basePath: '/website', ready: false },
+  { id: 'social', name: 'Skipli Social', basePath: '/social', ready: false },
+  { id: 'content', name: 'Skipli Content', basePath: '/content', ready: false },
+  { id: 'website', name: 'Skipli Website', basePath: '/website', ready: false },
 ]

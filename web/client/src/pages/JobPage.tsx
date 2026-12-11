@@ -35,6 +35,7 @@ import { blanksOf, fillBlanks, useJobEdits } from "../lib/edits.js";
 import { safeHref } from "../lib/safeUrl.js";
 import { OwnerOnly } from "../lib/sharedView.tsx";
 import type { Job } from "../lib/types.ts";
+import { CHIP, CHIP_LINK } from "../components/ui.ts";
 
 /** Results that are a post, which the next tools can take on ("Làm tiếp với…"). */
 const WRITTEN = new Set(["write", "gbp-post", "weather-post", "story-behind", "dish-riddle", "post-score", "menu"]);
@@ -802,9 +803,9 @@ export default function JobPage() {
         meta={
           <>
             <StatusBadge status={job.status} />
-            {skill && <Link className="vx-chip" to={skill.path}>{skill.title}</Link>}
-            <span className="vx-chip">{dateTime(job.createdAt)}</span>
-            {job.finishedAt && job.startedAt && <span className="vx-chip">Chạy trong {duration(job.startedAt, job.finishedAt)}</span>}
+            {skill && <Link className={CHIP_LINK} to={skill.path}>{skill.title}</Link>}
+            <span className={CHIP}>{dateTime(job.createdAt)}</span>
+            {job.finishedAt && job.startedAt && <span className={CHIP}>Chạy trong {duration(job.startedAt, job.finishedAt)}</span>}
           </>
         }
         actions={

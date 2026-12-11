@@ -7,6 +7,7 @@ import FilePick from "../components/FilePick.tsx";
 import SkillArt from "../components/SkillArt.tsx";
 import { crop, loadImage, upload } from "../lib/image.ts";
 import { skillByType } from "../lib/constants.js";
+import { cx } from "../lib/cx.ts";
 
 /** The combos, as the server runs them (server/combos.mjs); credits are the sum of the steps. */
 const RECIPES = [
@@ -84,16 +85,16 @@ export default function CombosPage() {
 
   return (
     <SkillShell id="combos" wide>
-      <div className="combo-pick" role="radiogroup">
+      <div className="mb-[18px] grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-3.5" role="radiogroup">
         {RECIPES.map((x) => (
-          <button key={x.id} type="button" role="radio" aria-checked={recipe === x.id} className={recipe === x.id ? "combo-card on" : "combo-card"} onClick={() => setRecipe(x.id)}>
-            <span className="combo-card-head"><b>{x.title}</b><small>{x.credits} credit</small></span>
-            <span className="combo-card-pitch">{x.pitch}</span>
-            <span className="combo-flow">
+          <button key={x.id} type="button" role="radio" aria-checked={recipe === x.id} className={cx("grid cursor-pointer gap-2.5 rounded-[20px] border-[1.5px] bg-(--surface) p-[18px] text-left [font:inherit] text-(--ink) [transition:border-color_.15s,box-shadow_.15s,transform_.15s] hover:[transform:translateY(-2px)]", recipe === x.id ? "border-(--ink) shadow-(--shadow)" : "border-(--line)")} onClick={() => setRecipe(x.id)}>
+            <span className="flex items-baseline justify-between gap-2.5 [&_b]:[font:600_20px_var(--display)] [&_small]:rounded-full [&_small]:bg-(--surface-2) [&_small]:px-2.5 [&_small]:py-[3px] [&_small]:font-bold"><b>{x.title}</b><small>{x.credits} credit</small></span>
+            <span className="text-[14px] leading-[1.5] text-(--muted)">{x.pitch}</span>
+            <span className="flex flex-wrap items-center gap-1.5">
               {x.steps.map(([type, label], i) => {
                 const skill = skillByType(type);
                 return (
-                  <span key={i} className="combo-flow-step" data-tone={skill?.tone}>
+                  <span key={i} className="inline-flex items-center gap-1.5 rounded-full border border-(--line) bg-(--field) py-1 pr-2.5 pl-1 text-[12.5px] font-semibold not-last:after:ml-1 not-last:after:text-(--muted) not-last:after:content-['→'] [&_i]:block [&_i]:h-5 [&_i]:w-[26px] [&_i]:overflow-hidden [&_i]:rounded-full [&_i]:bg-(--art-bg) [&_svg]:block [&_svg]:size-full" data-tone={skill?.tone}>
                     <i aria-hidden="true"><SkillArt id={skill?.id} /></i>
                     {label}
                   </span>

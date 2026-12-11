@@ -6,6 +6,18 @@ import { Field, SubmitRow, useSubmitJob } from "../components/Form.tsx";
 import SkillShell, { Notes } from "../components/SkillShell.tsx";
 import FilePick from "../components/FilePick.tsx";
 import { crop, loadImage, upload } from "../lib/image.ts";
+import { cx } from "../lib/cx.ts";
+import { OPTIONS, option } from "../components/ui.ts";
+
+/** The colour strip on each look card. */
+const LOOK_SWATCH: Record<string, string> = {
+  natural: "[&_i]:bg-[linear-gradient(90deg,#d9c3a5,#c98b5a,#6d8f4e)]",
+  warm: "[&_i]:bg-[linear-gradient(90deg,#f1c27d,#e07a3f,#a8461f)]",
+  bright: "[&_i]:bg-[linear-gradient(90deg,#fff3d6,#ffc9a8,#9fe0b5)]",
+  moody: "[&_i]:bg-[linear-gradient(90deg,#2a2420,#6b3b22,#b5753d)]",
+};
+/** The little frame drawn for each photo ratio. */
+const FRAME_WIDTH: Record<string, string> = { "1:1": "w-[30px]", "4:5": "w-6", "9:16": "w-[17px]", "16:9": "w-[52px]" };
 
 const LOOKS = [
   ["natural", "Tự nhiên", "Sáng và rõ hơn, màu thật"],
@@ -68,9 +80,9 @@ export default function PhotoFixPage() {
           <FilePick accept="image/png,image/jpeg,image/webp" file={photo} onChange={(f: File | null) => { setPhoto(f); setPhotoError(""); }} placeholder="Chọn ảnh món từ máy" kind="image" disabled={busy || uploading} />
         </div>
         <Field label="Kiểu màu">
-          <div className="pf-options" role="radiogroup">
+          <div className={OPTIONS} role="radiogroup">
             {LOOKS.map(([id, name, hint]) => (
-              <button key={id} type="button" role="radio" aria-checked={look === id} className={look === id ? "pf-option on" : "pf-option"} data-look={id} onClick={() => setLook(id)}>
+              <button key={id} type="button" role="radio" aria-checked={look === id} className={cx(option(look === id), "[&_i]:mb-1 [&_i]:h-[26px] [&_i]:w-full [&_i]:rounded-lg", LOOK_SWATCH[id])} data-look={id} onClick={() => setLook(id)}>
                 <i aria-hidden="true" />
                 <b>{name}</b>
                 <small>{hint}</small>
@@ -79,11 +91,11 @@ export default function PhotoFixPage() {
           </div>
         </Field>
         <Field label="AI làm đẹp" hint={gpu === false ? "AI làm đẹp chạy trên GPU, mà GPU đang tắt. Nhờ quản trị viên bật GPU để dùng." : "AI vẽ lại rất nhẹ trên chính ảnh của bạn để ánh sáng và màu đẹp hơn. Bố cục, đĩa và món giữ nguyên."}>
-          <div className="pf-options is-ai" role="radiogroup">
+          <div className="grid grid-cols-3 gap-2.5 [@media(max-width:560px)]:grid-cols-[1fr]" role="radiogroup">
             {AI_LEVELS.map(([id, name, hint]) => {
               const off = id !== "off" && gpu === false;
               return (
-                <button key={id} type="button" role="radio" aria-checked={ai === id} disabled={off} className={ai === id ? "pf-option on" : "pf-option"} data-ai={id} onClick={() => setAi(id)}>
+                <button key={id} type="button" role="radio" aria-checked={ai === id} disabled={off} className={option(ai === id, id === "light" || id === "medium" ? "border-[#b98a1b] shadow-[0_0_0_3px_rgb(245_200_76/.25)]" : undefined)} data-ai={id} onClick={() => setAi(id)}>
                   <b>{id === "off" ? name : `✨ ${name}`}</b>
                   <small>{off ? "Cần GPU" : hint}</small>
                 </button>
@@ -92,10 +104,10 @@ export default function PhotoFixPage() {
           </div>
         </Field>
         <Field label="Khung ảnh (chọn nhiều)">
-          <div className="pf-options is-ratios">
+          <div className={OPTIONS}>
             {RATIOS.map(([id, name, hint]) => (
-              <button key={id} type="button" aria-pressed={ratios.includes(id)} className={ratios.includes(id) ? "pf-option on" : "pf-option"} onClick={() => toggle(id)}>
-                <span className="pf-frame" data-ratio={id} aria-hidden="true" />
+              <button key={id} type="button" aria-pressed={ratios.includes(id)} className={option(ratios.includes(id))} onClick={() => toggle(id)}>
+                <span className={cx("mb-1 block h-[30px] rounded-[4px] border-2 border-current", FRAME_WIDTH[id], ratios.includes(id) ? "opacity-100" : "opacity-55")} aria-hidden="true" />
                 <b>{name}</b>
                 <small>{hint}</small>
               </button>

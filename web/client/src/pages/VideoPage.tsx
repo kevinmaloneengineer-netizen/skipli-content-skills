@@ -15,6 +15,7 @@ import { dataUrlFromImage, firstPost, useFromJob } from "../lib/handoff.ts";
 import MapLinkField from "../components/MapLinkField.tsx";
 import TemplateTexts from "../components/TemplateTexts.tsx";
 import { DISH_TEMPLATES, FEATURED, OFFER_TEMPLATES, SAMPLE_VERSION, TEMPLATES, sampleOf } from "../lib/videoTemplates.ts";
+import { cx } from "../lib/cx.ts";
 
 const MODES = { slideshow: "Trình chiếu ảnh", topic: "Kịch bản tự do", storyboard: "Story Board", story: "Kể chuyện" };
 const SLIDE_SECONDS = { 15: "15 giây", 30: "30 giây" };
@@ -35,10 +36,10 @@ function TemplateCard({ id, title, on, onPick }: { id: string; title?: any; on?:
     }
   }, [live]);
   return (
-    <button type="button" role="radio" aria-checked={on} className={on ? "tpl-card on" : "tpl-card"} onClick={onPick} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} onFocus={() => setHover(true)} onBlur={() => setHover(false)}>
-      <span className="tpl-thumb">
+    <button type="button" role="radio" aria-checked={on} className={cx("group grid cursor-pointer gap-[7px] border-0 bg-transparent p-0 text-left [font:inherit] text-(--ink) [&_b]:text-[13.5px] [&_b]:leading-[1.3]", on && "[&_b]:text-(--tone)")} onClick={onPick} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} onFocus={() => setHover(true)} onBlur={() => setHover(false)}>
+      <span className={cx("relative block aspect-[9/16] overflow-hidden rounded-[14px] bg-[#111] [transition:transform_.2s_ease,box-shadow_.2s_ease] group-hover:[transform:translateY(-3px)] [&_video]:block [&_video]:size-full [&_video]:object-cover", on ? "shadow-[0_0_0_3px_var(--tone),0_14px_26px_-16px_rgb(0_0_0/.45)]" : "shadow-[0_0_0_1.5px_var(--line)] group-hover:shadow-[0_0_0_1.5px_var(--line-strong),0_14px_26px_-16px_rgb(0_0_0/.45)]")}>
         <video ref={ref} src={`${sampleOf(id)}.mp4?v=${SAMPLE_VERSION}`} poster={`${sampleOf(id)}.jpg?v=${SAMPLE_VERSION}`} muted loop playsInline preload="none" aria-hidden="true" />
-        {on && <i className="tpl-check" aria-hidden="true">✓</i>}
+        {on && <i className="absolute top-[7px] right-[7px] grid size-[22px] place-items-center rounded-full bg-(--tone) [font:700_12px_var(--text)] text-white not-italic" aria-hidden="true">✓</i>}
         {FEATURED.has(id) && <em className="tpl-hot">Nổi bật</em>}
       </span>
       <b>{title}</b>
@@ -51,16 +52,16 @@ function TemplatePicker({ value, onChange }: { value?: any; onChange: (...args: 
   const shown = TEMPLATES.find(([id]) => id === value) ?? TEMPLATES[0];
   const still = calm();
   return (
-    <div className="tpl-pick">
-      <div className="tpl-grid" role="radiogroup" aria-label="Mẫu video">
+    <div className="grid grid-cols-[minmax(0,1fr)_minmax(260px,340px)] [align-items:start] gap-[22px] [@media(max-width:720px)]:grid-cols-[1fr]">
+      <div className="grid grid-cols-4 gap-x-2.5 gap-y-3 [@media(max-width:720px)]:grid-cols-3" role="radiogroup" aria-label="Mẫu video">
         {TEMPLATES.map(([id, title]) => (
           <TemplateCard key={id} id={id} title={title} on={value === id} onPick={() => onChange(id)} />
         ))}
       </div>
-      <figure className="tpl-screen">
+      <figure className="sticky top-[84px] m-0 grid gap-2.5 [@media(max-width:720px)]:static [@media(max-width:720px)]:[order:-1] [@media(max-width:720px)]:w-[min(260px,72%)] [@media(max-width:720px)]:justify-self-center [&_video]:block [&_video]:aspect-[9/16] [&_video]:w-full [&_video]:rounded-[22px] [&_video]:bg-[#111] [&_video]:object-cover [&_video]:shadow-[0_0_0_6px_#1c1a16,0_24px_48px_-20px_rgb(0_0_0/.55)]">
         <video key={shown[0]} src={`${sampleOf(shown[0])}-hd.mp4?v=${SAMPLE_VERSION}`} poster={`${sampleOf(shown[0])}-hd.jpg?v=${SAMPLE_VERSION}`} muted loop playsInline autoPlay={!still} controls={still} aria-label={`Video mẫu: ${shown[1]}`} />
-        <figcaption>
-          <span className="tpl-badge">Video mẫu</span>
+        <figcaption className="grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-1 px-1 pt-1 pb-0 [&_b]:text-[15px] [&_small]:col-span-full [&_small]:text-[12.5px] [&_small]:leading-[1.4] [&_small]:text-(--muted)">
+          <span className="flex-none rounded-full bg-(--tone-soft) px-2 py-0.5 text-[11px] font-bold whitespace-nowrap text-(--tone)">Video mẫu</span>
           <b>{shown[1]}</b>
           <small>{shown[2]}</small>
         </figcaption>
@@ -114,12 +115,12 @@ function StoryboardPick({ panels, onChange }: { panels?: any; onChange: (...args
       {error && <p className="form-error" role="alert">{error}</p>}
       {img && (
         <>
-          <div className="sb-grid-opts">
+          <div className="flex flex-wrap items-center gap-3.5 text-[13.5px] font-semibold [&_.check]:flex [&_.check]:items-center [&_.check]:gap-1.5 [&_.check_input]:w-auto [&_select]:ml-1.5 [&_select]:w-auto [&_select]:px-2.5 [&_select]:py-1.5">
             <label>Số hàng <select value={grid.rows} onChange={(e) => setGrid((g) => ({ ...g, rows: e.target.value }))}>{[1, 2, 3, 4].map((n) => <option key={n}>{n}</option>)}</select></label>
             <label>Số cột <select value={grid.cols} onChange={(e) => setGrid((g) => ({ ...g, cols: e.target.value }))}>{[1, 2, 3, 4, 5, 6].map((n) => <option key={n}>{n}</option>)}</select></label>
             <label className="check"><input type="checkbox" checked={grid.trim} onChange={(e) => setGrid((g) => ({ ...g, trim: e.target.checked }))} /> Bỏ dòng chữ dưới mỗi ô</label>
           </div>
-          <div className="sb-panels">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-2 [&_button]:absolute [&_button]:top-1 [&_button]:right-1 [&_button]:size-[22px] [&_button]:cursor-pointer [&_button]:rounded-full [&_button]:border-0 [&_button]:bg-[rgb(0_0_0/.55)] [&_button]:leading-none [&_button]:text-white [&_figcaption]:absolute [&_figcaption]:top-1.5 [&_figcaption]:left-1.5 [&_figcaption]:rounded-full [&_figcaption]:bg-(--tone) [&_figcaption]:px-[7px] [&_figcaption]:py-px [&_figcaption]:[font:700_11px_var(--text)] [&_figcaption]:text-(--tone-on) [&_figure]:relative [&_figure]:m-0 [&_img]:block [&_img]:aspect-[3/4] [&_img]:w-full [&_img]:rounded-[10px] [&_img]:border [&_img]:border-(--line) [&_img]:object-cover">
             {panels.map((p: any, i: any) => (
               <figure key={i}>
                 <img src={p} alt={`Cảnh ${i + 1}`} />

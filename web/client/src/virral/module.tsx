@@ -8,6 +8,11 @@ import { api } from "../lib/api.ts";
 import type { VirralModule } from "./shared/module.ts";
 import { ACTIVE, CONTENT_TOOLS, STATUS, skillByType } from "../lib/constants.js";
 import { CONTENT, openedRuns, runPath, toolPath, turnIntoPost } from "../lib/routes.js";
+import { CARD } from "../components/ui.ts";
+import { cx } from "../lib/cx.ts";
+
+/** A home widget card: titled list. */
+const WIDGET = "p-4 [&_h2]:mx-0 [&_h2]:mt-0 [&_h2]:mb-2.5 [&_h2]:flex [&_h2]:items-center [&_h2]:gap-2 [&_h2]:[font:600_15px_var(--font-sans)] [&_ul]:m-0 [&_ul]:grid [&_ul]:list-none [&_ul]:gap-2.5 [&_ul]:p-0 [&_li]:flex [&_li]:items-center [&_li]:justify-between [&_li]:gap-2.5 [&_li]:text-[14px] [&_li_p]:m-0";
 
 const jobs = (limit: number) => api(`/jobs?limit=${limit}`).then((d) => d.jobs ?? [], () => []);
 const recentIdeas = () => api("/content/ideas").then((d) => d.ideas ?? [], () => []);
@@ -20,7 +25,7 @@ function IdeasWidget() {
   }, []);
   if (!ideas?.length) return null;
   return (
-    <section className="vx-card vx-widget">
+    <section className={cx(CARD, WIDGET)}>
       <h2><Lightbulb size={16} aria-hidden="true" />Ý tưởng từ nghiên cứu của bạn</h2>
       <ul>
         {ideas.slice(0, 3).map((x: any) => (
@@ -42,7 +47,7 @@ function RunningWidget() {
   }, []);
   if (!list?.length) return null;
   return (
-    <section className="vx-card vx-widget">
+    <section className={cx(CARD, WIDGET)}>
       <h2><Loader size={16} aria-hidden="true" />Đang chạy</h2>
       <ul>
         {list.slice(0, 4).map((j: any) => (

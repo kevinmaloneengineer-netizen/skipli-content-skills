@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { Zap } from "lucide-react";
 import { api } from "../lib/api.ts";
+import { CHIP } from "./ui.ts";
 
 // Skills with a canned result (server/mock.mjs); image and video results are media files.
 const SAMPLE_TYPES = new Set(["fb-reels", "threads", "write", "clone", "tiktok", "compare", "maps", "fanpage", "plan", "livestream", "campaign", "menu", "review", "inbox", "hashtag", "yelp", "instagram", "gbp-post", "zalo-message", "promo-plan", "delivery-menu", "us-occasions", "nextdoor-post", "shop-about"]);
@@ -62,7 +63,7 @@ function CreditCost({ type }: { type?: any; }) {
   }, []);
   if (!table || !type || type === "combo") return null;
   return (
-    <section className="aside-card vx-cost">
+    <section className="aside-card flex items-center gap-2 text-[13.5px] text-ink-muted [&_b]:font-semibold [&_b]:text-ink [&_svg]:text-brand-600">
       <Zap size={16} aria-hidden="true" />
       <span>Mỗi lần chạy: <b>{table[type] ?? 1} credit</b></span>
     </section>
@@ -85,13 +86,13 @@ export default function SkillShell({ id, actions, children, wide = false }: { id
   crumbs.push({ label: skill.title });
   const meta = guide && (
     <>
-      {skill.eta && <span className="vx-chip"><Clock />{skill.eta}</span>}
-      {guide.perks.map((p) => <span key={p} className="vx-chip"><Check />{p}</span>)}
+      {skill.eta && <span className={CHIP}><Clock />{skill.eta}</span>}
+      {guide.perks.map((p) => <span key={p} className={CHIP}><Check />{p}</span>)}
     </>
   );
 
   return (
-    <div className={guide ? "skill-page vx-tool" : "skill-page vx-tool single"} data-tone={skill.tone}>
+    <div className={guide ? "skill-page" : "skill-page single"} data-tone={skill.tone}>
       <PageHeader crumbs={crumbs} title={skill.title} description={skill.pitch} meta={meta} icon={<ToolArt id={id} size="lg" />} actions={actions} />
 
       {guide ? (
@@ -106,7 +107,7 @@ export default function SkillShell({ id, actions, children, wide = false }: { id
                 ))}
               </ul>
               {guide.steps?.length > 0 && (
-                <ol className="vx-steps">
+                <ol className="mx-0 mt-3.5 mb-0 grid gap-2 border-t border-line pt-3 pr-0 pb-0 pl-8 text-[13.5px] [&_b]:block [&_b]:font-semibold [&_li]:pl-0.5 [&_span]:text-ink-muted">
                   {guide.steps.map(([title, text]) => (
                     <li key={title}><b>{title}</b><span>{text}</span></li>
                   ))}

@@ -4,6 +4,7 @@ import { useAuth } from "./AuthGate.tsx";
 import { api } from "../lib/api.ts";
 import { crop, loadImage } from "../lib/image.ts";
 import { useDrop } from "../lib/drop.ts";
+import { cx } from "../lib/cx.ts";
 
 const IMAGE_TYPES = "image/png,image/jpeg,image/webp";
 import { Field } from "./Form.tsx";
@@ -45,16 +46,16 @@ export function GpuCard({ status, onChange }: { status?: any; onChange: (...args
   const state = status.ok ? (status.models === "error" ? "bad" : "ok") : "bad";
 
   return (
-    <section className="gpu-card" data-state={state}>
-      <div className="gpu-row">
-        <span className="gpu-dot" aria-hidden="true" />
-        <span className="gpu-label">{label}</span>
+    <section className="mb-[18px] rounded-2xl border border-(--line) bg-(--glass) px-[18px] py-3.5" data-state={state}>
+      <div className="flex flex-wrap items-center gap-2.5">
+        <span className={cx("size-2.5 rounded-full", state === "ok" ? "bg-(--ok) shadow-[0_0_0_4px_color-mix(in_srgb,var(--ok)_18%,transparent)]" : "bg-(--err) shadow-[0_0_0_4px_color-mix(in_srgb,var(--err)_18%,transparent)]")} aria-hidden="true" />
+        <span className="min-w-[200px] flex-1 text-[14px] font-semibold">{label}</span>
         {canConnect && <button type="button" className="btn small" onClick={() => setOpen((v) => !v)}>{status.ok ? "Đổi GPU" : "Kết nối GPU"}</button>}
       </div>
       {status.modelError && <p className="form-error">Lỗi model: {status.modelError}</p>}
       {open && (
-        <form className="gpu-form" onSubmit={connect}>
-          <ol className="gpu-steps">
+        <form className="mt-3.5 [border-top:1px_dashed_var(--line-strong)] pt-3.5" onSubmit={connect}>
+          <ol className="mx-0 mt-0 mb-4 grid gap-1 pl-5 text-[13.5px] text-(--muted) [&_code]:rounded-md [&_code]:bg-(--surface-2) [&_code]:px-1.5 [&_code]:py-px [&_code]:text-[12.5px]">
             <li>Mở <b>kaggle.com</b> → Create → New Notebook → File → Import notebook, chọn file <code>video-worker/skipli_video_worker.ipynb</code>.</li>
             <li>Cột phải: Accelerator <b>GPU T4 x2</b>, Internet <b>On</b>. Bấm <b>Run All</b>.</li>
             <li>Ô cuối hiện URL và Token, dán vào đây. Giữ tab Kaggle mở khi tạo video.</li>
@@ -107,12 +108,12 @@ export function PhotosPick({ label, hint, value, onChange, max = 6 }: { label?: 
   return (
     <div className="field">
       <span className="field-label">{label} ({value.length}/{max})</span>
-      <div className="photos-pick">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(92px,1fr))] gap-2">
         {value.map((src: any, i: any) => (
-          <figure key={i}>
+          <figure key={i} className="group relative m-0 aspect-[3/4] overflow-hidden rounded-xl bg-(--surface-2) [&_img]:block [&_img]:size-full [&_img]:object-cover">
             <img src={src} alt={`Ảnh ${i + 1}`} />
-            <span className="photos-num">{i + 1}</span>
-            <span className="photos-tools">
+            <span className="absolute top-1.5 left-1.5 grid h-[22px] min-w-[22px] place-items-center rounded-full bg-[rgb(0_0_0/.6)] text-[12px] font-bold text-white">{i + 1}</span>
+            <span className="absolute inset-x-0 top-auto bottom-0 flex justify-center gap-1 bg-[linear-gradient(transparent,rgb(0_0_0/.55))] p-1.5 opacity-0 [transition:opacity_.15s] group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100 [&_button]:size-[26px] [&_button]:cursor-pointer [&_button]:rounded-lg [&_button]:border-0 [&_button]:bg-[rgb(255_255_255/.9)] [&_button]:text-[12px] [&_button]:text-[#1c1a16]">
               {i > 0 && <button type="button" onClick={() => move(i, -1)} aria-label="Lên trước">←</button>}
               {i < value.length - 1 && <button type="button" onClick={() => move(i, 1)} aria-label="Ra sau">→</button>}
               <button type="button" onClick={() => onChange(value.filter((_: any, k: any) => k !== i))} aria-label="Bỏ ảnh">✕</button>
@@ -120,7 +121,7 @@ export function PhotosPick({ label, hint, value, onChange, max = 6 }: { label?: 
           </figure>
         ))}
         {value.length < max && (
-          <label className={drop.over ? "drop photos-add is-over" : "drop photos-add"} {...drop.props}>
+          <label className={cx("drop aspect-[3/4] min-h-0", drop.over && "is-over")} {...drop.props}>
             <input type="file" accept="image/png,image/jpeg,image/webp" multiple onChange={pick} />
             <span>+ Thêm ảnh</span>
           </label>
@@ -154,7 +155,7 @@ export function PhotoPick({ label, hint, value, onChange, png = false }: { label
     <div className="field">
       <span className="field-label">{label}</span>
       {value ? (
-        <div className="photo-pick">
+        <div className="flex items-center gap-3.5 [&_img]:size-[84px] [&_img]:rounded-xl [&_img]:border [&_img]:border-(--line) [&_img]:object-cover">
           <img src={value} alt="" />
           <button type="button" className="btn small" onClick={() => onChange(null)}>Bỏ ảnh</button>
         </div>

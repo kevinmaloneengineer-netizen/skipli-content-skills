@@ -4,6 +4,14 @@ import { api } from "../lib/api.ts";
 import { STATUS, skillByType } from "../lib/constants.js";
 import { ago, dateShort, duration } from "../lib/format.ts";
 import type { User } from "../lib/types.ts";
+import { cx } from "../lib/cx.ts";
+import { SEG, segBtn } from "./ui.ts";
+import { ADMIN_CARD, EMPTY_CELL, NOTE, TABLE } from "./adminUi.ts";
+
+/** The tables scroll inside the card, their header row stays on top. */
+const SCROLL_TABLE = "[&_.table-wrap]:max-h-[560px] [&_.table-wrap]:overflow-auto [&_thead_th]:sticky [&_thead_th]:top-0 [&_thead_th]:z-1 [&_thead_th]:bg-(--surface)";
+/** Run status colours. */
+const STATUS_COLOR: Record<string, string> = { done: "text-(--ok)", failed: "text-(--err)", running: "text-(--run)", queued: "text-(--run)", canceled: "text-(--muted)" };
 
 const seconds = (ms: number | null) => (ms == null ? "—" : ms < 60_000 ? `${Math.round(ms / 1000)}s` : `${Math.floor(ms / 60_000)}m ${String(Math.round((ms % 60_000) / 1000)).padStart(2, "0")}s`);
 
@@ -29,10 +37,10 @@ export default function AdminActivity({ users }: { users?: User[]; }) {
   return (
     <>
     <SkillStats />
-    <section className="card admin-table-card admin-activity">
+    <section className={cx(ADMIN_CARD, "mt-[22px]", SCROLL_TABLE)}>
       <h2>Hoạt động gần đây</h2>
-      <p className="admin-activity-note">Công cụ khách đã chạy, lúc nào và kết quả ra sao. Không hiện nội dung khách nhập hay kết quả họ nhận.</p>
-      <div className="admin-filters">
+      <p className={NOTE}>Công cụ khách đã chạy, lúc nào và kết quả ra sao. Không hiện nội dung khách nhập hay kết quả họ nhận.</p>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-3 [&_.field]:mb-2.5">
         <label className="field"><span className="field-label">Tài khoản</span>
           <select value={filter.user} onChange={set("user")}>
             <option value="">Tất cả</option>
@@ -54,12 +62,12 @@ export default function AdminActivity({ users }: { users?: User[]; }) {
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}
       {data && (
-        <p className="admin-activity-sum">
+        <p className={NOTE}>
           {rows.length >= 200 ? "200 lần chạy mới nhất" : `${rows.length} lần chạy`}{failed ? ` · ${failed} lỗi` : ""}{data.oldest ? ` · dữ liệu từ ${dateShort(data.oldest)}` : ""}
         </p>
       )}
       <div className="table-wrap">
-        <table className="admin-table">
+        <table className={TABLE}>
           <thead>
             <tr><th>Lúc</th><th>Tài khoản</th><th>Công cụ</th><th>Trạng thái</th><th>Credit</th><th>Thời gian chạy</th></tr>
           </thead>
@@ -69,12 +77,12 @@ export default function AdminActivity({ users }: { users?: User[]; }) {
                 <td title={new Date(r.createdAt).toLocaleString("vi-VN")}>{ago(r.createdAt)}</td>
                 <td>{who[r.userId] ?? "Tài khoản đã xoá"}</td>
                 <td>{label(r.type)}</td>
-                <td><span className={`act-status act-${r.status}`}>{STATUS[r.status as keyof typeof STATUS] ?? r.status}</span>{r.error && <small>{r.error}</small>}</td>
+                <td><span className={cx("text-[13px] font-bold", STATUS_COLOR[r.status])}>{STATUS[r.status as keyof typeof STATUS] ?? r.status}</span>{r.error && <small>{r.error}</small>}</td>
                 <td>{r.credits ? `${r.credits}${r.refunded ? " · đã hoàn" : ""}` : "—"}</td>
                 <td>{r.startedAt ? duration(r.startedAt, r.finishedAt) : "—"}</td>
               </tr>
             ))}
-            {data && !rows.length && <tr><td colSpan={6} className="admin-activity-empty">Chưa có lần chạy nào khớp bộ lọc.</td></tr>}
+            {data && !rows.length && <tr><td colSpan={6} className={EMPTY_CELL}>Chưa có lần chạy nào khớp bộ lọc.</td></tr>}
           </tbody>
         </table>
       </div>
@@ -94,21 +102,21 @@ function SkillStats() {
   const rows = data?.rows ?? [];
   const total = rows.reduce((a: any, r: any) => ({ runs: a.runs + r.runs, failed: a.failed + r.failed, credits: a.credits + r.credits }), { runs: 0, failed: 0, credits: 0 });
   return (
-    <section className="card admin-table-card admin-activity">
-      <div className="skill-stats-head">
+    <section className={cx(ADMIN_CARD, "mt-[22px]", SCROLL_TABLE)}>
+      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-3 [&_h2]:m-0!">
         <h2>Thống kê theo công cụ</h2>
-        <div className="seg" role="radiogroup" aria-label="Khoảng thời gian">
-          {[7, 30].map((d) => <button key={d} type="button" role="radio" aria-checked={days === d} className={days === d ? "on" : undefined} onClick={() => setDays(d)}>{`${d} ngày`}</button>)}
+        <div className={SEG} role="radiogroup" aria-label="Khoảng thời gian">
+          {[7, 30].map((d) => <button key={d} type="button" role="radio" aria-checked={days === d} className={segBtn(days === d)} onClick={() => setDays(d)}>{`${d} ngày`}</button>)}
         </div>
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}
       {data && (
-        <p className="admin-activity-sum">
+        <p className={NOTE}>
           {`${total.runs} lần chạy · ${total.runs ? Math.round((total.failed / total.runs) * 100) : 0}% lỗi · ${total.credits} credit đã thu`}{data.partial ? ` · chỉ tính từ ${dateShort(data.oldest)} (1000 lần chạy gần nhất)` : ""}
         </p>
       )}
       <div className="table-wrap">
-        <table className="admin-table">
+        <table className={TABLE}>
           <thead>
             <tr><th>Công cụ</th><th>Lần chạy</th><th>Tỉ lệ lỗi</th><th>Người dùng</th><th>Credit đã thu</th><th>Thời gian thường</th></tr>
           </thead>
@@ -119,14 +127,14 @@ function SkillStats() {
                 <tr key={r.type}>
                   <td>{label(r.type)}</td>
                   <td>{r.runs}</td>
-                  <td className={rate >= 20 ? "act-failed" : undefined}>{rate}%{r.failed ? <small>{`${r.failed} lần lỗi`}</small> : null}</td>
+                  <td className={rate >= 20 ? "text-(--err)" : undefined}>{rate}%{r.failed ? <small>{`${r.failed} lần lỗi`}</small> : null}</td>
                   <td>{r.users}</td>
                   <td>{r.credits || "—"}</td>
                   <td>{seconds(r.medianMs)}</td>
                 </tr>
               );
             })}
-            {data && !rows.length && <tr><td colSpan={6} className="admin-activity-empty">{`Chưa có lần chạy nào trong ${days} ngày qua.`}</td></tr>}
+            {data && !rows.length && <tr><td colSpan={6} className={EMPTY_CELL}>{`Chưa có lần chạy nào trong ${days} ngày qua.`}</td></tr>}
           </tbody>
         </table>
       </div>
