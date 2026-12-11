@@ -2,7 +2,7 @@ import re, json, sys, pathlib
 VI = re.compile(r"[àáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬĐÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴ]")
 roots = [pathlib.Path(a) for a in sys.argv[1:]]  # e.g. client/src shared
 exact, patterns = set(), set()
-for f in [f for root in roots for f in list(root.rglob("*.jsx")) + list(root.rglob("*.js"))]:
+for f in [f for root in roots for f in [p for ext in ("*.jsx", "*.js", "*.tsx", "*.ts") for p in root.rglob(ext) if not p.name.endswith(".d.ts")]]:
     if "i18n" in str(f): continue
     src = f.read_text()
     src = re.sub(r"^\s*//.*$", "", src, flags=re.M)          # line comments

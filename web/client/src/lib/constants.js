@@ -1,5 +1,6 @@
 import { CONTENT, MOVED_TO_SOCIAL, toolPath } from "./routes.js";
 
+/** @type {Record<string, string>} */
 export const STATUS = { queued: "Đang chờ", running: "Đang chạy", review: "Chờ duyệt ảnh", done: "Hoàn tất", failed: "Lỗi", canceled: "Đã huỷ" };
 
 export const ACTIVE = new Set(["queued", "running"]);
@@ -8,6 +9,23 @@ export const ACTIVE = new Set(["queued", "running"]);
  * Skills shown on the home screen. `type` links a skill to its jobs;
  * `tone` picks the colour set in styles.css ([data-tone]).
  */
+/**
+ * One tool of Content.
+ * @typedef {object} Skill
+ * @property {string} id
+ * @property {string} [type] the job type it starts (none: a page without runs, e.g. the library)
+ * @property {string} path
+ * @property {string} tone
+ * @property {string} title
+ * @property {string} short
+ * @property {string} pitch
+ * @property {string} [eta]
+ * @property {string} [etaLong]
+ * @property {string} [status] "soon" while not built yet
+ * @property {string[]} [plan] what a "soon" tool will do
+ */
+
+/** @type {Skill[]} */
 export const SKILLS = [
   {
     id: "reels",
@@ -520,16 +538,20 @@ export const CATEGORIES = [
   },
 ];
 
+/** @param {string | null | undefined} id @returns {Skill | undefined} */
 export const skillById = (id) => SKILLS.find((s) => s.id === id);
 
 // "watch" jobs are reel lists from the competitor watch: they look and act like a reels scan.
 // "rating-watch" jobs are the weekly stars and new reviews of a followed Google Maps place.
+/** @param {string | null | undefined} type @returns {Skill | undefined} */
 export const skillByType = (type) => SKILLS.find((s) => s.type === (type === "watch" ? "fb-reels" : type === "rating-watch" ? "maps" : type));
 
+/** @type {Record<string, string>} */
 export const PLATFORMS = { facebook: "Facebook", threads: "Threads", tiktok: "Video ngắn", ads: "Quảng cáo" };
 
 export const TONES = ["Chuyên gia, đáng tin", "Hài hước, bắt trend", "Truyền cảm hứng", "Ngắn gọn, đi thẳng vào vấn đề", "Gen Z, trẻ trung"];
 
+/** @type {Record<string, string>} */
 export const CLONE_PLATFORMS = { facebook: "Facebook", threads: "Threads", tiktok: "Video ngắn" };
 
 /** Tools whose job moved to Skipli Social or the shared shell (VIRRAL spec §2.1): not listed as Content tools. */
@@ -542,6 +564,8 @@ export const GOALS = [
   { id: "reviews", title: "Review và Google", desc: "Đọc review, so sánh quán, viết cho hồ sơ Google.", skills: ["maps", "yelp", "review-compare", "gbp-post", "shop-about"] },
   { id: "video", title: "Video", desc: "Video ngắn, cắt Reels, lồng tiếng, livestream.", skills: ["video", "reel-cut", "dub", "livestream", "live-recap"] },
 ];
+/** @param {string | null | undefined} skillId */
 export const goalOf = (skillId) => GOALS.find((g) => g.skills.includes(skillId));
 /** Every tool that runs inside Content, in goal order. */
-export const CONTENT_TOOLS = GOALS.flatMap((g) => g.skills).map(skillById).filter(Boolean);
+/** @type {Skill[]} */
+export const CONTENT_TOOLS = /** @type {Skill[]} */ (GOALS.flatMap((g) => g.skills).map(skillById).filter((s) => s !== undefined));

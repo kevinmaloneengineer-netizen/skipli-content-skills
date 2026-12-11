@@ -21,7 +21,8 @@ const manualDarkTheme = {
   },
 };
 // The CSS written before Tailwind goes into cascade layers below Tailwind's utilities (order set in app.css).
-const LAYER_OF = { "styles.css": "legacy", "virral.css": "vx" };
+// Both files share one layer so their own specificity and order still decide between them.
+const LAYER_OF = { "styles.css": "legacy", "virral.css": "legacy" };
 const darkToggle = {
   name: "manual-dark-theme",
   enforce: "pre",

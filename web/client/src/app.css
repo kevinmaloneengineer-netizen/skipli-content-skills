@@ -5,7 +5,7 @@
  */
 /* Layer order: the old page CSS (styles.css → legacy, virral.css → vx, wrapped by vite.config.js) sits under
    Tailwind's utilities, so a utility class always wins over an old rule while pages are converted. */
-@layer theme, legacy, vx, utilities;
+@layer theme, legacy, utilities;
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
 @import "./virral/shared/theme.css";
