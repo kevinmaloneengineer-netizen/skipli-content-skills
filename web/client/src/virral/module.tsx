@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Clock, Home, Lightbulb, Loader, PenLine, Sparkles, Telescope, Video } from "lucide-react";
 import { api } from "../lib/api.ts";
+import type { VirralModule } from "./shared/module.ts";
 import { ACTIVE, CONTENT_TOOLS, STATUS, skillByType } from "../lib/constants.js";
 import { CONTENT, openedRuns, runPath, toolPath, turnIntoPost } from "../lib/routes.js";
 
@@ -52,8 +53,7 @@ function RunningWidget() {
   );
 }
 
-/** @type {import("./types").VirralModule} */
-const contentModule = {
+const contentModule: VirralModule = {
   id: "content",
   name: "Content",
   icon: PenLine,
@@ -99,14 +99,17 @@ const contentModule = {
   notifications: async () =>
     (await jobs(20))
       .filter((j: any) => j.status === "done" || j.status === "failed")
-      .map((j: any) => ({ id: `content:${j.id}`, app: "content", title: j.title, status: j.status, at: j.finishedAt ?? j.createdAt, to: runPath(j.id) })),
+      .map((j: any) => ({ id: `content:${j.id}`, app: "content" as const, title: j.title, status: j.status === "done" ? ("success" as const) : ("danger" as const), at: j.finishedAt ?? j.createdAt, to: runPath(j.id) })),
   /** What the one shell assistant can do in Content. The server checks credits on every run. */
   assistantTools: [
     {
       name: "run_content_tool",
       description: "Start a Skipli Content tool (competitor scan, review analysis, writing, video…) and return the run id.",
       parameters: { type: "object", properties: { type: { type: "string", enum: CONTENT_TOOLS.map((s) => s.type).filter(Boolean) }, input: { type: "object" } }, required: ["type", "input"] },
-      run: ({ type, input }: { type?: any; input?: any; }) => api("/jobs", { method: "POST", body: { type, input } }).then(({ job }) => ({ runId: job.id, to: runPath(job.id) })),
+      run: (args) => {
+        const { type, input } = args as { type: string; input: Record<string, unknown> };
+        return api("/jobs", { method: "POST", body: { type, input } }).then(({ job }) => ({ runId: job.id, to: runPath(job.id) }));
+      },
     },
     {
       name: "list_recent_findings",
@@ -118,7 +121,10 @@ const contentModule = {
       name: "draft_post_from_run",
       description: "A Social post draft (caption, hashtags, source) from a finished Content run.",
       parameters: { type: "object", properties: { runId: { type: "string" }, idea: { type: "number" } }, required: ["runId"] },
-      run: ({ runId, idea }: { runId?: any; idea?: any; }) => api(`/content/runs/${encodeURIComponent(runId)}/draft${idea != null ? `?idea=${idea}` : ""}`),
+      run: (args) => {
+        const { runId, idea } = args as { runId: string; idea?: number };
+        return api(`/content/runs/${encodeURIComponent(runId)}/draft${idea != null ? `?idea=${idea}` : ""}`);
+      },
     },
   ],
 };

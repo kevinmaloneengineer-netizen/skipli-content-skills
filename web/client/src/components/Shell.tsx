@@ -13,6 +13,8 @@ import { logout, useAuth } from "./AuthGate.tsx";
 import CommandPalette from "./CommandPalette.tsx";
 import ConfirmDialog from "./ConfirmDialog.tsx";
 import { Bell, useTheme } from "./NavExtras.tsx";
+import { Logo } from "../virral/shared/Logo.tsx";
+import { VIRRAL_APPS } from "../virral/shared/module.ts";
 const ChatWidget = lazy(() => import("./ChatWidget.tsx"));
 
 const COLLAPSE_KEY = "virral:sidebar";
@@ -47,12 +49,13 @@ function Item({ to, icon: Icon, label, active, badge, collapsed }: { to?: any; i
   );
 }
 
-/** The three Skipli apps. Only Content is live here; the others stay "Sắp có" until the apps are joined. */
-const APPS = [
-  { name: "Skipli Social", icon: ArrowLeftRight },
-  { name: "Skipli Content Media", icon: PenLine, current: true }, // the full name only shows in the popover
-  { name: "Skipli Website", icon: Globe },
-];
+/** The Virral apps, in the shared order. Only Content is live here; the others stay "Sắp có" until the apps are joined. */
+const APP_ICONS = { social: ArrowLeftRight, content: PenLine, website: Globe };
+const APPS = VIRRAL_APPS.map((a) => ({
+  name: a.id === "content" ? "Skipli Content Media" : `Skipli ${a.name}`, // the full name only shows in the popover
+  icon: APP_ICONS[a.id],
+  current: a.id === "content",
+}));
 
 /**
  * App switcher (§2), as in Skipli Social: one trigger (logo, short name "Skipli Content", ⇅) and a 240px
@@ -85,7 +88,7 @@ function AppSwitcher({ collapsed }: { collapsed?: any; }) {
   return (
     <div className="vx-switch" ref={box}>
       <button ref={trigger} type="button" className="vx-switch-btn" aria-expanded={open} aria-haspopup="menu" aria-label="Đổi ứng dụng" onClick={() => setOpen((v) => !v)} title={collapsed ? "Skipli Content" : undefined}>
-        <img className="vx-logo" src="/skipli-logo.png" alt="" width="28" height="28" />
+        <Logo className="vx-logo" size={28} />
         <span className="vx-switch-name" translate="no">Skipli Content</span>
         <ChevronsUpDown size={16} className="vx-switch-chev" aria-hidden="true" />
       </button>
@@ -275,7 +278,7 @@ export default function Shell() {
           <Menu size={20} />
         </button>
         <Link className="vx-brand" to={CONTENT}>
-          <img className="vx-logo" src="/skipli-logo.png" alt="" width="28" height="28" />
+          <Logo className="vx-logo" size={28} />
           <span translate="no">Skipli Content Media</span>
         </Link>
         <Bell />
