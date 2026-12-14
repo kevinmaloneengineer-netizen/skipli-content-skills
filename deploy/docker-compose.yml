@@ -62,6 +62,9 @@ services:
     build:
       context: ..
       dockerfile: web/Dockerfile
+      args: # baked into the client bundle (app switcher links); set them in deploy/.env, then rebuild
+        - VITE_SOCIAL_URL=${VITE_SOCIAL_URL:-}
+        - VITE_WEBSITE_URL=${VITE_WEBSITE_URL:-}
     ports:
       - "${WEB_BIND:-127.0.0.1}:${WEB_PORT:-3000}:3000"
     # Everything in deploy/.env reaches the server (storage bucket, GPU worker, Facebook page...);

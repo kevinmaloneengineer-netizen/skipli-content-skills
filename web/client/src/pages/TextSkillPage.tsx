@@ -11,7 +11,7 @@ import FilePick from "../components/FilePick.tsx";
 
 /** A form with a few text fields that submits one job; the page is set by its config (lib/textSkills.js). */
 export default function TextSkillPage({ config }: { config?: any; }) {
-  const [values, setValues] = useState(() => Object.fromEntries(config.fields.map((f: any) => [f.name, f.kind === "select" ? f.options[0][0] : ""])));
+  const [values, setValues] = useState(() => Object.fromEntries(config.fields.map((f: any) => [f.name, f.default ?? (f.kind === "select" ? f.options[0][0] : "")])));
   const [submit, busy, error] = useSubmitJob(config.type);
   const set = (name: any) => (e: { target: { value: string } }) => setValues((v) => ({ ...v, [name]: e.target.value }));
   const [photo, setPhoto] = useState<any>(null);
@@ -52,7 +52,7 @@ export default function TextSkillPage({ config }: { config?: any; }) {
         {config.fields.map((f: any, i: any) => (
           <Field key={f.name} label={f.label} hint={f.hint}>
             {f.kind === "area" ? (
-              <textarea rows={4} value={values[f.name]} onChange={set(f.name)} placeholder={f.placeholder} required={f.required} autoFocus={i === 0} />
+              <textarea rows={f.rows ?? 4} value={values[f.name]} onChange={set(f.name)} placeholder={f.placeholder} required={f.required} autoFocus={i === 0} />
             ) : f.kind === "select" ? (
               <select value={values[f.name]} onChange={set(f.name)}>
                 {f.options.map(([value, label]: any) => <option key={value} value={value}>{label}</option>)}

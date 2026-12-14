@@ -28,7 +28,7 @@ import { createFacebookConnect, FacebookError } from "./fbConnect.mjs";
 import { createPhoneGate, LEAD_HEADER, PhoneError } from "./phone.mjs";
 import { createSheets } from "./sheets.mjs";
 import { openStore } from "./store/index.mjs";
-import { AccountError, createAccounts, publicUser } from "./accounts.mjs";
+import { AccountError, createAccounts, publicUser, SOCIAL_BATCH } from "./accounts.mjs";
 import { BillingError, createBilling } from "./billing.mjs";
 import { createMailer } from "./mailer.mjs";
 import { createErrorLog, errorKind, redact } from "./errors.mjs";
@@ -51,6 +51,8 @@ import { emailHtml, esc, pill, quote, rows, stars } from "./emailLayout.mjs";
 import { detectMapping, MAX_SALES_BYTES, readSheet, salesStats, statsText } from "./sales.mjs";
 import { cleanOccasions } from "./usDays.mjs";
 import { draftOf, handoffUrl, recentIdeas } from "./virral.mjs";
+import { runNews } from "./news.mjs";
+import { batchOf, signBatch, checkBatch } from "./socialBatch.mjs";
 
 const CLIENT_DIST = path.join(WEB_ROOT, "client", "dist");
 const LIBRARY_KINDS = new Set(["template", "saved"]);
@@ -101,11 +103,13 @@ function passwordGate(password) {
     return same(pass, password);
   };
   const attempts = new Map(); // ip → failed login timestamps
+  const spare = randomBytes(32); // no password (open dev mode): links signed now stop working at restart
   return {
     signedIn,
+    derive: (label) => createHmac("sha256", password || spare).update(`derive:${label}`).digest(),
     middleware(req, res, next) {
       if (signedIn(req)) return next();
-      const open = req.path === "/api/login" || req.path === "/api/session" || req.path === "/api/client-error" || (req.method === "POST" && /^\/api\/public\/surveys\/[^/]+\/answers$/.test(req.path)) || (req.method === "GET" && /^\/api\/(samples|public)\//.test(req.path)) || (req.method === "GET" && !req.path.startsWith("/api/") && !req.path.startsWith("/media/")) || (req.method === "GET" && req.path.startsWith("/media/") && !!req.sharedJobs);
+      const open = req.path === "/api/login" || req.path === "/api/session" || req.path === "/api/client-error" || ((req.method === "GET" || req.method === "OPTIONS") && SOCIAL_BATCH.test(req.path)) || (req.method === "POST" && /^\/api\/public\/surveys\/[^/]+\/answers$/.test(req.path)) || (req.method === "GET" && /^\/api\/(samples|public)\//.test(req.path)) || (req.method === "GET" && !req.path.startsWith("/api/") && !req.path.startsWith("/media/")) || (req.method === "GET" && req.path.startsWith("/media/") && !!req.sharedJobs);
       if (open) return next();
       if (req.path.startsWith("/api/")) return res.status(401).set("Cache-Control", "no-store").json({ error: "Cần đăng nhập", auth: true });
       res.status(401).send("Cần đăng nhập");
@@ -352,6 +356,8 @@ export async function createApp(config, adapter) {
       // Reviewed photos (or a finished video's, for "Đổi mẫu") laid out as the video: nothing is drawn again.
       if (job.type === "video" && job.renderOnly) return { done: await publishAfter(job, await video.renderSlides(job, job.slides, job.draft ?? "", ctx.setPhase)) };
       if (job.type === "combo") return { done: await runCombo(job, ctx) };
+      // "Tin tức hôm nay": found, checked, written and drawn on this server; the images go to storage.
+      if (job.type === "news") return { done: await publishAfter(job, await runNews(job, ctx, { imagesDir: localOf("images"), fileName: (n) => `${job.id}-n${n}.png`, mock: goclaw.mock })) };
       return prepareJob(job, ctx);
     },
     finish: async (job, content, ctx) => publishAfter(job, await finishContent(job, content, ctx)),
@@ -1033,6 +1039,53 @@ export async function createApp(config, adapter) {
     if (job.status !== "done") throw new HttpError(409, "Kết quả chưa xong");
     const idea = req.query.idea === undefined ? null : Number.parseInt(String(req.query.idea), 10);
     res.redirect(302, handoffUrl(process.env.SOCIAL_URL || process.env.VITE_SOCIAL_URL || "/social", job, Number.isNaN(idea) ? null : idea));
+  });
+
+  // ---- "Tin tức hôm nay" → Skipli Social (contract in socialBatch.mjs) ----
+  const batchKey = gate.derive("social-batch");
+  const newsJob = async (req) => {
+    const job = await loadJob(req);
+    if (job.type !== "news") throw new HttpError(404, "Không tìm thấy tác vụ");
+    return job;
+  };
+  /** The owner's signed link for Social (48 h). */
+  api.get("/content/runs/:id/social-token", async (req, res) => {
+    const job = await newsJob(req);
+    if (job.status !== "done") throw new HttpError(409, "Kết quả chưa xong");
+    if (!(job.news?.posts ?? []).some((p) => !p.removed)) throw new HttpError(409, "Không còn bài nào để gửi");
+    res.json(signBatch(batchKey, job.id));
+  });
+  /** Social reads the batch with the token only (no cookies), from its own origin. */
+  const batchCors = (res) => res.set({ "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, OPTIONS", "Access-Control-Max-Age": "86400", Vary: "Origin" });
+  api.options("/content/runs/:id/social-batch", (req, res) => batchCors(res).status(204).end());
+  api.get("/content/runs/:id/social-batch", async (req, res) => {
+    batchCors(res);
+    if (!checkBatch(batchKey, req.params.id, req.query.token)) return res.status(401).json({ error: "Link hết hạn hoặc không hợp lệ (invalid or expired token)" });
+    const job = store.cachedJob(req.params.id) ?? (await store.getJob(req.params.id));
+    if (!job || job.type !== "news") return res.status(404).json({ error: "Không tìm thấy tác vụ (unknown run)" });
+    if (job.status !== "done") return res.status(409).json({ error: "still running" });
+    res.json(batchOf(job, origin(req)));
+  });
+  /** Remove a post from the batch (or bring it back): { removed: true | false }. */
+  api.put("/jobs/:id/news/:postId", async (req, res) => {
+    const job = await newsJob(req);
+    const posts = job.news?.posts ?? [];
+    if (!posts.some((p) => p.id === req.params.postId)) throw new HttpError(404, "Không có bài này");
+    const news = { ...job.news, posts: posts.map((p) => (p.id === req.params.postId ? { ...p, removed: !!req.body?.removed } : p)) };
+    await store.updateJob(job.id, { news });
+    res.json({ news });
+  });
+  /** A news post's image, public: Social and Facebook fetch it by URL, maybe days later. */
+  api.get("/public/news-images/:file", async (req, res) => {
+    if (!/^[0-9a-f-]{36}-n\d{1,2}\.png$/.test(req.params.file)) return res.status(404).send("Không tìm thấy ảnh");
+    const file = video.imagePath(req.params.file);
+    if (!file) return res.status(404).send("Không tìm thấy ảnh");
+    res.set({ "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=604800", "X-Content-Type-Options": "nosniff" });
+    if (!existsSync(file)) {
+      // Another server (or a lost disk): bring it back from storage once, then serve it from here.
+      if (!storage.remote || !(await storage.get(`images/${req.params.file}`, file).catch(() => false))) return res.status(404).send("Không tìm thấy ảnh");
+    }
+    res.sendFile(file, { dotfiles: "allow" });
   });
 
   /** Content home "Ideas" (§3.1): findings from the viewer's newest research runs. */

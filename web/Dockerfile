@@ -7,6 +7,9 @@ RUN npm ci
 COPY web/vite.config.js ./
 COPY web/client ./client
 COPY web/shared ./shared
+# The app switcher links to Social / Website only when their addresses are baked into the bundle (empty = "Sắp có").
+ARG VITE_SOCIAL_URL= VITE_WEBSITE_URL=
+ENV VITE_SOCIAL_URL=$VITE_SOCIAL_URL VITE_WEBSITE_URL=$VITE_WEBSITE_URL
 RUN npm run build
 
 FROM node:24-alpine

@@ -31,7 +31,7 @@ function englishInterface(prompt, report) {
  * scans share one Chrome sidecar and one Apify account, and image / video jobs share the one GPU,
  * so those run one at a time each, without making the quick jobs wait behind them.
  */
-const SCAN_TYPES = new Set(["fb-reels", "threads", "tiktok", "maps", "yelp", "instagram", "fanpage", "compare", "clone", "campaign", "watch", "nearby", "review-compare", "trends"]);
+const SCAN_TYPES = new Set(["fb-reels", "threads", "tiktok", "maps", "yelp", "instagram", "fanpage", "compare", "clone", "campaign", "watch", "nearby", "review-compare", "trends", "news"]);
 export const laneOf = (job) => (job.type === "image" || job.type === "video" ? "gpu" : SCAN_TYPES.has(job.type) ? "scan" : "light");
 
 export function createJobRunner({ store, goclaw, agents, concurrency, lanes = null, timeoutMs, prepare = async (job) => ({ prompt: job.prompt }), finish = async () => null, onEnd = async () => {}, log = console }) {

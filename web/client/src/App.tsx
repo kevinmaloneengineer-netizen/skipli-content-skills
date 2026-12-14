@@ -92,7 +92,7 @@ const TOOLS = {
   survey: <SurveyPage />,
   banner: <BannerPage />,
   ...Object.fromEntries(
-    ["post-score", "dish-riddle", "story-behind", "weather-post", "gbp-post", "zalo-message", "delivery-menu", "us-occasions", "nextdoor-post", "shop-about", "nearby", "review-compare", "trends", "promo-plan"].map((slug) => [slug, text(slug)]),
+    ["post-score", "dish-riddle", "story-behind", "weather-post", "news", "gbp-post", "zalo-message", "delivery-menu", "us-occasions", "nextdoor-post", "shop-about", "nearby", "review-compare", "trends", "promo-plan"].map((slug) => [slug, text(slug)]),
   ),
 };
 

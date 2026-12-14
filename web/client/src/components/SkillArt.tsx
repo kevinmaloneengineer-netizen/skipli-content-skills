@@ -874,7 +874,29 @@ function TrendsArt() {
   );
 }
 
-const ART = { survey: SurveyArt, "shop-about": AboutArt, nearby: NearbyArt, "review-compare": ReviewCompareArt, trends: TrendsArt, "delivery-menu": DeliveryArt, "us-occasions": OccasionsArt, "nextdoor-post": NextdoorArt, "sales-insight": SalesArt, "zalo-message": ZaloArt, "promo-plan": PromoArt, combos: CombosArt, qr: QrArt, "menu-board": MenuBoardArt, "event-banner": EventBannerArt, "gbp-post": GbpPost, "photo-fix": PhotoFix, "reel-cut": ReelCut, dub: Dub, "dish-riddle": DishRiddle, "story-behind": RecipeStory, "weather-post": WeatherPost, "post-score": PostScore, "live-recap": LiveRecap, yelp: Yelp, instagram: Instagram, reels: Reels, threads: Threads, write: Write, clone: Clone, video: Video, library: Library, tiktok: Tiktok, fanpage: Fanpage, image: ImageArt, schedule: Schedule, livestream: Livestream, maps: Maps, menu: Menu, review: Review, inbox: Inbox, hashtag: Hashtag, compare: Compare, campaign: Campaign };
+/** Tin tức hôm nay: a newspaper beside a post card with a photo and a headline bar. */
+function NewsArt() {
+  return (
+    <svg viewBox="0 0 320 150" aria-hidden="true">
+      <g transform="translate(34 26)">
+        <rect width="118" height="98" rx="12" className="art-card" />
+        <rect x="12" y="12" width="94" height="12" rx="4" className="art-hi" />
+        <rect x="12" y="34" width="44" height="40" rx="6" className="art-mid" />
+        {[0, 1, 2, 3].map((i) => <rect key={i} x="64" y={36 + i * 10} width="42" height="5" rx="2.5" className="art-mid" />)}
+        <rect x="12" y="82" width="94" height="5" rx="2.5" className="art-mid" />
+      </g>
+      <g transform="translate(176 16)">
+        <rect width="96" height="120" rx="12" className="art-card" />
+        <rect x="8" y="8" width="80" height="104" rx="8" className="art-mid" />
+        <rect x="16" y="70" width="26" height="8" rx="2" className="art-hi" />
+        <rect x="16" y="84" width="64" height="7" rx="3.5" className="art-card" />
+        <rect x="16" y="96" width="44" height="7" rx="3.5" className="art-card" />
+      </g>
+    </svg>
+  );
+}
+
+const ART = { news: NewsArt, survey: SurveyArt, "shop-about": AboutArt, nearby: NearbyArt, "review-compare": ReviewCompareArt, trends: TrendsArt, "delivery-menu": DeliveryArt, "us-occasions": OccasionsArt, "nextdoor-post": NextdoorArt, "sales-insight": SalesArt, "zalo-message": ZaloArt, "promo-plan": PromoArt, combos: CombosArt, qr: QrArt, "menu-board": MenuBoardArt, "event-banner": EventBannerArt, "gbp-post": GbpPost, "photo-fix": PhotoFix, "reel-cut": ReelCut, dub: Dub, "dish-riddle": DishRiddle, "story-behind": RecipeStory, "weather-post": WeatherPost, "post-score": PostScore, "live-recap": LiveRecap, yelp: Yelp, instagram: Instagram, reels: Reels, threads: Threads, write: Write, clone: Clone, video: Video, library: Library, tiktok: Tiktok, fanpage: Fanpage, image: ImageArt, schedule: Schedule, livestream: Livestream, maps: Maps, menu: Menu, review: Review, inbox: Inbox, hashtag: Hashtag, compare: Compare, campaign: Campaign };
 
 export default function SkillArt({ id }: { id?: string; }) {
   const Art = ART[id as keyof typeof ART];

@@ -36,6 +36,9 @@ export async function checkPassword(password, stored) {
   return want.length === key.length && timingSafeEqual(want, key);
 }
 
+/** Skipli Social's batch import: token-checked in its route, so no login. */
+export const SOCIAL_BATCH = /^\/api\/content\/runs\/[0-9a-f-]{36}\/social-batch$/;
+
 /** Session secret: SESSION_SECRET, else one generated once and kept in the data folder. */
 function sessionSecret(dataDir) {
   if (process.env.SESSION_SECRET) return process.env.SESSION_SECRET;
@@ -265,12 +268,16 @@ export function createAccounts({ store, dataDir, signup = null }) {
       // shown on the home page (no customer data in them).
       // A guest answering a shop's table survey (the QR page) needs no account either.
       if (req.method === "POST" && /^\/api\/public\/surveys\/[^/]+\/answers$/.test(req.path)) return next();
+      // Skipli Social reads a finished news run with a signed token (checked in the route), without cookies.
+      if ((req.method === "GET" || req.method === "OPTIONS") && SOCIAL_BATCH.test(req.path)) return next();
       const open = ["/api/login", "/api/login/mfa", "/api/session", "/api/setup", "/api/logout", "/api/signup", "/api/stripe/webhook", "/api/password/forgot", "/api/password/reset", "/api/client-error", "/api/verify", "/api/verify/resend"].includes(req.path) || (req.method === "GET" && /^\/api\/(samples|public)\//.test(req.path)) || (req.method === "GET" && !req.path.startsWith("/api/") && !req.path.startsWith("/media/")) || (req.method === "GET" && req.path.startsWith("/media/") && !!req.sharedJobs);
       if (open) return next();
       if (req.path.startsWith("/api/")) return res.status(401).set("Cache-Control", "no-store").json({ error: "Cần đăng nhập", auth: true });
       res.status(401).send("Cần đăng nhập");
     },
     signedIn: (req) => !!userOf(req),
+    /** A key for another signed link (e.g. the Social batch token), derived from the session secret. */
+    derive: (label) => createHmac("sha256", secret).update(`derive:${label}`).digest(),
 
     async login(req, res) {
       const login = req.body?.login ?? req.body?.email;

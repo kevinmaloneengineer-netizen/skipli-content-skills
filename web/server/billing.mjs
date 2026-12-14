@@ -42,6 +42,7 @@ export const CREDIT_COST = {
   nearby: 2, // 15 to 25 places read on Google Maps
   "review-compare": 3, // two review reads per place, up to 5 places
   trends: 2, // two Google Trends reads
+  news: 3, // "Tin tức hôm nay": reading and checking articles for up to 5 posts (text models only)
 };
 export const costOf = (type) => CREDIT_COST[type] ?? 1;
 

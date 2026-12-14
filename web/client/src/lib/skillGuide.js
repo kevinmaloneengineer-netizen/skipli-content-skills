@@ -201,6 +201,15 @@ export const GUIDE = {
     ],
     output: ["Bài đăng nhắc thời tiết hôm nay", "Món hoặc đồ uống hợp trời", "Caption sẵn để dán"],
   },
+  news: {
+    perks: ["Ít nhất 2 nguồn mỗi tin", "Ảnh giấy phép tự do", "Gửi sang Social"],
+    steps: [
+      ["Chọn số bài và trang tin", "Hoặc dán link một bài báo."],
+      ["Kiểm tra", "Đọc caption, bấm vào nguồn, bỏ bài không muốn đăng."],
+      ["Gửi sang Social", "Lên lịch, duyệt và đăng ở Skipli Social."],
+    ],
+    output: ["1 đến 5 bài tin thế giới bằng tiếng Anh", "Ảnh 1080×1350 có tiêu đề và ghi công ảnh", "Danh sách nguồn để kiểm tra"],
+  },
   "gbp-post": {
     perks: ["Cho Google Maps", "Có nút bấm", "Kèm hỏi đáp"],
     steps: [

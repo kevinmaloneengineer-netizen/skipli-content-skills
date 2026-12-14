@@ -26,6 +26,7 @@ import { PILLARS, splitLivestream, splitVariants, toPlainText } from "../lib/tex
 import PhotoResult from "../components/PhotoResult.tsx";
 import { accepts } from "../lib/drop.ts";
 import ComboResult from "../components/ComboResult.tsx";
+import NewsResult from "../components/NewsResult.tsx";
 import PhoneGate, { usePhoneGate } from "../components/PhoneGate.tsx";
 import MapLinkField, { MapPreview } from "../components/MapLinkField.tsx";
 import TemplateTexts from "../components/TemplateTexts.tsx";
@@ -65,6 +66,7 @@ function inputRows(job: Job) {
       ["Giọng văn", i.tone],
     ],
     fanpage: [["Fanpage", i.url], ["Tìm hiểu thêm", i.focus]],
+    news: [["Link bài báo", i.url], ["Số bài", i.url ? null : i.count], ["Trang tin", i.url ? null : (i.sources?.length ? i.sources.join(", ") : "Mặc định (Reuters, AP, BBC, Al Jazeera, The Guardian)")]],
     tiktok: [["Từ khoá", i.keywords?.join(", ")], ["Tài khoản", i.profiles?.join(", ")], ["Số video", i.top], ["Kinh doanh của bạn", i.business]],
     maps: [["Quán", i.place], ["Chú ý thêm", i.focus]],
     yelp: [["Trang Yelp", i.url], ["Chú ý thêm", i.focus]],
@@ -605,6 +607,7 @@ export function Result({ job, onSave, edits, setEdits }: { job: Job; onSave?: (t
   if (job.type === "us-occasions") return <Variants job={job} onSave={onSave} prefix="Dịp" edits={edits} setEdits={setEdits} />;
   if (job.type === "nextdoor-post") return <Variants job={job} onSave={onSave} prefix="Bài" edits={edits} setEdits={setEdits} />;
   if (job.type === "photo-fix" && job.photos) return <PhotoResult job={job} />;
+  if (job.type === "news" && job.news) return <NewsResult job={job} />;
   if (job.type === "maps" || job.type === "yelp") return <MapsResult job={job} />;
   if (job.type === "compare") return <CompareResult job={job} />;
   if (job.type === "clone") return <CloneBoard job={job} />;
@@ -810,7 +813,7 @@ export default function JobPage() {
         }
         actions={
           <>
-            {done && !locked && !job.sample && job.type !== "combo" && <a className="btn primary" href={turnIntoPost(job.id)}><Send size={16} aria-hidden="true" />Biến thành bài đăng</a>}
+            {done && !locked && !job.sample && job.type !== "combo" && job.type !== "news" && <a className="btn primary" href={turnIntoPost(job.id)}><Send size={16} aria-hidden="true" />Biến thành bài đăng</a>}
             {canCopy && <button className="btn" onClick={() => saveToLibrary(job.title, shown.result)}><SaveIcon />Lưu vào Thư viện</button>}
             {!ACTIVE.has(job.status) && <button className="btn" onClick={retry}><RetryIcon />Chạy lại</button>}
           </>

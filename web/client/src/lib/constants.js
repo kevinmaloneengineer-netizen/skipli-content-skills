@@ -372,6 +372,17 @@ export const SKILLS = [
     etaLong: "Thường dưới 1 phút.",
   },
   {
+    id: "news",
+    type: "news",
+    path: toolPath("news"),
+    tone: "blue",
+    title: "Tin tức hôm nay",
+    short: "Tin tức",
+    pitch: "Chọn 1 đến 5 tin thế giới lớn nhất 24 giờ qua, đối chiếu ít nhất 2 nguồn, viết caption và làm ảnh, rồi gửi sang Skipli Social.",
+    eta: "3 đến 8 phút",
+    etaLong: "Thường 3 đến 8 phút: AI đọc và đối chiếu từng bài báo.",
+  },
+  {
     id: "gbp-post",
     type: "gbp-post",
     path: toolPath("gbp-post"),
@@ -524,7 +535,7 @@ export const CATEGORIES = [
     word: "SÁNG TẠO",
     dark: true,
     desc: "Biến những gì học được thành bài viết, hình ảnh và kịch bản của riêng bạn, không chép của ai.",
-    skills: ["combos", "campaign", "write", "clone", "video", "photo-fix", "reel-cut", "dub", "dish-riddle", "story-behind", "weather-post", "post-score", "image", "event-banner", "livestream", "live-recap", "menu"],
+    skills: ["combos", "campaign", "write", "clone", "video", "photo-fix", "reel-cut", "dub", "dish-riddle", "story-behind", "weather-post", "news", "post-score", "image", "event-banner", "livestream", "live-recap", "menu"],
     deco: ["pen", "spark", "image", "quote", "lines", "wand", "spark", "pen"],
   },
   {
@@ -560,7 +571,7 @@ export const NOT_CONTENT_TOOLS = new Set(["schedule", "inbox", "review", "librar
 /** /content/tools tabs, grouped by what the owner wants to get done (VIRRAL spec §3). */
 export const GOALS = [
   { id: "research", title: "Nghiên cứu", desc: "Xem đối thủ và khu vực đang làm gì hiệu quả.", skills: ["reels", "fanpage", "tiktok", "instagram", "threads", "compare", "nearby", "trends"] },
-  { id: "create", title: "Tạo nội dung", desc: "Bài viết, ảnh, menu và khuyến mãi của riêng quán.", skills: ["write", "clone", "campaign", "image", "photo-fix", "event-banner", "post-score", "dish-riddle", "story-behind", "weather-post", "hashtag", "menu", "delivery-menu", "us-occasions", "nextdoor-post", "zalo-message", "promo-plan", "sales-insight", "menu-board", "qr", "survey"] },
+  { id: "create", title: "Tạo nội dung", desc: "Bài viết, ảnh, menu và khuyến mãi của riêng quán.", skills: ["write", "clone", "campaign", "image", "photo-fix", "event-banner", "post-score", "dish-riddle", "story-behind", "weather-post", "news", "hashtag", "menu", "delivery-menu", "us-occasions", "nextdoor-post", "zalo-message", "promo-plan", "sales-insight", "menu-board", "qr", "survey"] },
   { id: "reviews", title: "Review và Google", desc: "Đọc review, so sánh quán, viết cho hồ sơ Google.", skills: ["maps", "yelp", "review-compare", "gbp-post", "shop-about"] },
   { id: "video", title: "Video", desc: "Video ngắn, cắt Reels, lồng tiếng, livestream.", skills: ["video", "reel-cut", "dub", "livestream", "live-recap"] },
 ];

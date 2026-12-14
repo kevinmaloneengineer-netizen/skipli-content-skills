@@ -32,7 +32,7 @@ const MAX_UPLOAD = 6 * 1024 * 1024;
 export class VideoError extends Error {}
 
 export const IMAGE_SIZES = { "1:1": [1024, 1024], "4:5": [896, 1120], "9:16": [768, 1344], "16:9": [1344, 768] };
-const IMAGE_FILE = /^[0-9a-f-]{36}-[rspo]?\d{1,2}\.(png|jpg|webp)$/; // "-r3": a slideshow's real photo, "-s3": a narrated video's still, "-p1" / "-o0": a fixed dish photo and its original
+const IMAGE_FILE = /^[0-9a-f-]{36}-[rspon]?\d{1,2}\.(png|jpg|webp)$/; // "-n2": a news post's image, "-r3": a slideshow's real photo, "-s3": a narrated video's still, "-p1" / "-o0": a fixed dish photo and its original
 const LAYOUTS = new Set(["top", "center", "bottom"]);
 
 /** Pull the image plan out of the agent's answer: { images: [{ prompt, headline, sub, cta, caption, layout }] }. */

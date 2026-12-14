@@ -6,6 +6,8 @@ export const CONTENT = "/content";
 const ENV = import.meta.env ?? {};
 export const SOCIAL = (ENV.VITE_SOCIAL_URL || "/social").replace(/\/$/, "");
 export const WEBSITE = (ENV.VITE_WEBSITE_URL || "/website").replace(/\/$/, "");
+/** Apps with a real address in this build. The "/social" and "/website" fallbacks only work once the apps share a domain. */
+export const APP_URLS = { social: ENV.VITE_SOCIAL_URL ? SOCIAL : null, website: ENV.VITE_WEBSITE_URL ? WEBSITE : null };
 
 /** A tool's page: /content/tools/<slug> (the slug is the tool's old root path, e.g. "maps"). */
 export const toolPath = (slug) => `${CONTENT}/tools/${slug}`;

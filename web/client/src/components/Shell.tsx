@@ -3,14 +3,14 @@ import type { ReactNode, RefObject } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import type { LucideIcon } from "lucide-react";
 import {
-  ArrowLeftRight, BookOpen, Check, ChevronsLeft, ChevronsRight, ChevronsUpDown, Clock, Globe, Home, Languages, LogOut, Menu, Moon,
+  ArrowLeftRight, ArrowUpRight, BookOpen, Check, ChevronsLeft, ChevronsRight, ChevronsUpDown, Clock, Globe, Home, Languages, LogOut, Menu, Moon,
   PenLine, Plus, Search, Settings, Shield, Sparkles, Sun, Telescope, Users, X, Zap,
 } from "lucide-react";
 import { useJobs } from "../context/JobsContext.tsx";
 import { cx } from "../lib/cx.ts";
 import { CONTENT_TOOLS, goalOf } from "../lib/constants.js";
 import { getLang, setLang } from "../lib/i18n.js";
-import { CONTENT } from "../lib/routes.js";
+import { APP_URLS, CONTENT } from "../lib/routes.js";
 import { logout, useAuth } from "./AuthGate.tsx";
 import CommandPalette from "./CommandPalette.tsx";
 import ConfirmDialog from "./ConfirmDialog.tsx";
@@ -86,12 +86,13 @@ function Item({ to, icon: Icon, label, active, badge = 0, collapsed }: NavItem &
   );
 }
 
-/** The Virral apps, in the shared order. Only Content is live here; the others stay "Sắp có" until the apps are joined. */
+/** The Virral apps, in the shared order. An app links out only when its address is set (VITE_SOCIAL_URL, VITE_WEBSITE_URL); otherwise "Sắp có". */
 const APP_ICONS = { social: ArrowLeftRight, content: PenLine, website: Globe };
 const APPS = VIRRAL_APPS.map((a) => ({
   name: a.id === "content" ? "Skipli Content Media" : a.name, // Content's full name only shows in the popover
   icon: APP_ICONS[a.id],
   current: a.id === "content",
+  href: a.id === "content" ? null : (APP_URLS as Record<string, string | null>)[a.id] ?? null,
 }));
 
 /**
@@ -145,19 +146,27 @@ function AppSwitcher({ collapsed }: { collapsed?: boolean }) {
       {open && (
         <div className={cx(POP, "top-[calc(100%+6px)] left-0 z-40 w-60 p-1 shadow-[0_8px_24px_rgb(28_25_23/.12)]")} role="menu">
           <div className="px-2.5 pt-1.5 pb-1 text-[11px] font-semibold tracking-[.06em] text-ink-subtle uppercase">Ứng dụng Skipli</div>
-          {APPS.map(({ name, icon: Icon, current }) => (
-            <div
-              key={name}
-              className={cx("flex cursor-default items-center gap-2.5 rounded-lg px-2.5 py-2 text-[14px]", current ? "bg-sunken font-medium text-ink" : "text-ink-subtle")}
-              role="menuitem"
-              aria-disabled={!current}
-              aria-current={current || undefined}
-            >
-              <Icon size={16} className="shrink-0" aria-hidden="true" />
-              <span className="min-w-0 flex-1 truncate" translate="no">{name}</span>
-              {current ? <Check size={16} className="shrink-0 text-brand-600" aria-label="Đang dùng" /> : <small className="shrink-0 text-[11px] text-ink-subtle">Sắp có</small>}
-            </div>
-          ))}
+          {APPS.map(({ name, icon: Icon, current, href }) =>
+            href ? (
+              <a key={name} href={href} role="menuitem" className={cx(MENU_ROW, "text-ink-muted hover:text-ink")}>
+                <Icon size={16} className="shrink-0" aria-hidden="true" />
+                <span className="min-w-0 flex-1 truncate" translate="no">{name}</span>
+                <ArrowUpRight size={14} className="shrink-0" aria-hidden="true" />
+              </a>
+            ) : (
+              <div
+                key={name}
+                className={cx("flex cursor-default items-center gap-2.5 rounded-lg px-2.5 py-2 text-[14px]", current ? "bg-sunken font-medium text-ink" : "text-ink-subtle")}
+                role="menuitem"
+                aria-disabled={!current}
+                aria-current={current || undefined}
+              >
+                <Icon size={16} className="shrink-0" aria-hidden="true" />
+                <span className="min-w-0 flex-1 truncate" translate="no">{name}</span>
+                {current ? <Check size={16} className="shrink-0 text-brand-600" aria-label="Đang dùng" /> : <small className="shrink-0 text-[11px] text-ink-subtle">Sắp có</small>}
+              </div>
+            ),
+          )}
         </div>
       )}
     </div>

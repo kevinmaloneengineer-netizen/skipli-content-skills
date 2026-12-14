@@ -193,6 +193,29 @@ export const TEXT_SKILLS: Record<string, TextSkill> = {
     ],
     notes: ["Mức tìm kiếm Google 12 tháng qua, theo thang 0 đến 100 của Google Trends (không phải số lượt tìm).", "Hệ thống tính: 4 tuần gần nhất so với trung bình và cùng kỳ năm trước, tháng tìm nhiều và ít, từ khoá đang tăng nhanh.", "AI gợi ý món nên đẩy, lúc nên khuyến mãi và chữ nên dùng trên menu, Google."],
   },
+  news: {
+    type: "news",
+    label: "Tìm tin và viết bài",
+    eta: "3 đến 8 phút",
+    fields: [
+      { name: "count", kind: "select", label: "Số bài", options: [["1", "1 bài"], ["2", "2 bài"], ["3", "3 bài"], ["4", "4 bài"], ["5", "5 bài"]], default: "4" },
+      {
+        name: "sources",
+        kind: "area",
+        rows: 5,
+        label: "Trang tin",
+        hint: "Mỗi dòng một trang. AI lấy tin 24 giờ qua từ các trang này và đối chiếu giữa chúng.",
+        default: "reuters.com/world\napnews.com/world-news\nbbc.com/news/world\naljazeera.com/news\ntheguardian.com/world",
+        required: true,
+      },
+      { name: "url", label: "Hoặc dán link một bài báo (tuỳ chọn)", hint: "Có link thì chỉ làm 1 bài về tin đó, AI tìm thêm nguồn khác để kiểm chứng.", placeholder: "https://www.bbc.com/news/articles/…" },
+    ],
+    notes: [
+      "Mỗi tin phải có ít nhất 2 trang uy tín cùng đưa. Chi tiết chỉ 1 trang nói thì ghi rõ nguồn hoặc bỏ.",
+      "Ảnh lấy từ Wikimedia Commons (giấy phép tự do, ghi tác giả), không dùng ảnh của báo, không dùng ảnh AI. Ảnh chung chung được ghi \"Illustrative\".",
+      "Caption tiếng Anh 2 đến 4 dòng, có dòng Source, dòng ghi công ảnh và 3 đến 5 hashtag.",
+    ],
+  },
   "weather-post": {
     type: "weather-post",
     label: "Viết bài theo thời tiết",

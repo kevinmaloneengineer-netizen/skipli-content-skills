@@ -893,6 +893,30 @@ function buildSpec(type, raw, refs) {
       };
     }
 
+    case "news": {
+      // "Tin tức hôm nay": the server does it all (server/news.mjs), no agent prompt.
+      const count = num(raw.count, "Số bài", 1, 5, 4);
+      const sources = list(raw.sources, "trang tin", 10).map((x) => x.replace(/^https?:\/\//i, "").replace(/\/+$/, ""));
+      for (const x of sources) if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/i.test(x)) throw new InputError(`Trang tin không hợp lệ: ${x.slice(0, 40)}`);
+      const link = str(raw.url, "link bài báo", { max: 500 });
+      let url = "";
+      if (link) {
+        try {
+          const u = new URL(/^https?:\/\//i.test(link) ? link : `https://${link}`);
+          if (u.protocol !== "https:" && u.protocol !== "http:") throw new Error();
+          url = u.href.replace(/^http:/, "https:");
+        } catch {
+          throw new InputError("Link bài báo không hợp lệ");
+        }
+      }
+      return {
+        agent: "writer",
+        title: url ? `Tin tức · ${new URL(url).hostname.replace(/^www\./, "")}` : `Tin tức hôm nay · ${count} bài`,
+        input: { count: url ? 1 : count, sources, url },
+        prompt: "",
+      };
+    }
+
     case "weather-post": {
       const business = str(raw.business, "quán", { required: true, max: 200 });
       const city = str(raw.city, "thành phố", { required: true, max: 100 });
