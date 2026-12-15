@@ -308,7 +308,7 @@ function MfaCard({ onDone }: { onDone: (...args: any[]) => any; }) {
     <form className="login-card" onSubmit={submit}>
       <img src="/assistant/wave.png" alt="" className="login-mascot" onError={(e) => (e.currentTarget.hidden = true)} />
       <h1>Xác thực 2 lớp</h1>
-      <p>{backup ? "Nhập một mã dự phòng (dạng xxxx-xxxx). Mỗi mã chỉ dùng được một lần." : "Mở ứng dụng xác thực trên điện thoại và nhập mã 6 số đang hiện cho Skipli Content."}</p>
+      <p>{backup ? "Nhập một mã dự phòng (dạng xxxx-xxxx). Mỗi mã chỉ dùng được một lần." : "Mở ứng dụng xác thực trên điện thoại và nhập mã 6 số đang hiện cho Skipli Social Media."}</p>
       <label className="field">
         <span className="field-label">{backup ? "Mã dự phòng" : "Mã xác thực"}</span>
         {backup ? (

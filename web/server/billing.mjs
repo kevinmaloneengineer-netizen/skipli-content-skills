@@ -236,7 +236,7 @@ export function createBilling({ store, env = process.env, fetchFn = fetch, onLow
         metadata: { credits: pack.credits, userId: user.id },
         // Stripe emails its receipt to this address once the card is charged (live mode).
         ...(user.email ? { payment_intent_data: { receipt_email: user.email } } : {}),
-        line_items: [{ quantity: 1, price_data: { currency, unit_amount: pack.cents, product_data: { name: `${pack.credits} credit Skipli Content` } } }],
+        line_items: [{ quantity: 1, price_data: { currency, unit_amount: pack.cents, product_data: { name: `${pack.credits} credit Skipli Social Media` } } }],
       });
       return { url: session.url, id: session.id };
     },

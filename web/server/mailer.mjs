@@ -118,7 +118,7 @@ export function createMailer(env = process.env) {
     enabled: !!(user && pass),
     async send({ to, subject, text, html }) {
       if (!user || !pass) throw new MailError("Chưa cấu hình gửi mail (SMTP_USER, SMTP_PASS)");
-      await smtpSend(server, { from, to, data: buildMessage({ from, fromName: env.MAIL_FROM_NAME || "Skipli Content", to, subject, text, html }) });
+      await smtpSend(server, { from, to, data: buildMessage({ from, fromName: env.MAIL_FROM_NAME || "Skipli Social Media", to, subject, text, html }) });
     },
   };
 }

@@ -171,8 +171,8 @@ export function createAccounts({ store, dataDir, signup = null }) {
   const mailer = signup?.mailer ?? { enabled: false };
   const codeHash = (userId, code) => createHmac("sha256", secret).update(`otp:${userId}:${code}`).digest("hex");
   const MAILS = {
-    otp: { subject: (c) => `${c} là mã xác nhận Skipli Content`, title: "Xác nhận email", lead: "Nhập mã này trên trang Skipli Content để kích hoạt tài khoản và nhận credit dùng thử:", tail: "Nếu bạn không tạo tài khoản Skipli Content, hãy bỏ qua email này." },
-    resetOtp: { subject: (c) => `${c} là mã đặt lại mật khẩu Skipli Content`, title: "Đặt lại mật khẩu", lead: "Nhập mã này trên trang Skipli Content để đặt mật khẩu mới:", tail: "Nếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email này. Mật khẩu cũ vẫn dùng được." },
+    otp: { subject: (c) => `${c} là mã xác nhận Skipli Social Media`, title: "Xác nhận email", lead: "Nhập mã này trên trang Skipli Social Media để kích hoạt tài khoản và nhận credit dùng thử:", tail: "Nếu bạn không tạo tài khoản Skipli Social Media, hãy bỏ qua email này." },
+    resetOtp: { subject: (c) => `${c} là mã đặt lại mật khẩu Skipli Social Media`, title: "Đặt lại mật khẩu", lead: "Nhập mã này trên trang Skipli Social Media để đặt mật khẩu mới:", tail: "Nếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email này. Mật khẩu cũ vẫn dùng được." },
   };
   // field: "otp" confirms a new account, "resetOtp" sets a new password; each has its own limits.
   async function sendCode(user, field = "otp", save = (patch) => store.updateUser(user.id, patch)) {

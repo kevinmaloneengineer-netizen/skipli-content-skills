@@ -6,9 +6,9 @@ const outFile = process.argv[4];
 const done = existsSync(outFile) ? JSON.parse(readFileSync(outFile, "utf8")) : {};
 const all = [...src.exact, ...src.patterns].filter((s) => !(s in done));
 const MODELS = ["openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b"];
-const SYSTEM = `You translate the user interface of "Skipli Content", a web app with AI tools for restaurants and small sellers (social media content, competitor research, reviews, videos), from Vietnamese to natural, concise US English UI copy.
+const SYSTEM = `You translate the user interface of "Skipli Social Media", a web app with AI tools for restaurants and small sellers (social media content, competitor research, reviews, videos), from Vietnamese to natural, concise US English UI copy.
 Rules: return ONLY a JSON object mapping each Vietnamese input string (exactly as given, as the key) to its English translation.
-Keep: brand and product names (Skipli Content, Facebook, Threads, TikTok, Instagram, Google Maps, Yelp, Groq, Gemini, Apify, Kaggle, GPU, Reels), emoji, numbers, punctuation style, leading/trailing spaces, line breaks, and every \${...} placeholder exactly as written (you may move it to fit English word order).
+Keep: brand and product names (Skipli Social Media, Facebook, Threads, TikTok, Instagram, Google Maps, Yelp, Groq, Gemini, Apify, Kaggle, GPU, Reels), emoji, numbers, punctuation style, leading/trailing spaces, line breaks, and every \${...} placeholder exactly as written (you may move it to fit English word order).
 Placeholders in brackets: [GIÁ]→[PRICE], [ƯU ĐÃI]→[DEAL], [GIỜ]→[HOURS], [LINK]→[LINK], [SĐT]→[PHONE], [KHU VỰC]→[AREA].
 Use "post" for bài/bài viết, "run" for lượt chạy, "reel" for reel, "dish" for món, "restaurant" for quán, "fanpage" stays "Facebook page". Do not translate Vietnamese dish names (phở, bánh mì) inside examples, but translate the sentence around them.`;
 async function ask(batch) {

@@ -168,7 +168,7 @@ function TwoStep() {
         <form onSubmit={enable}>
           <p className={NOTE}>1. Mở ứng dụng xác thực (Google Authenticator, Authy, 1Password...) và quét mã QR này. 2. Nhập mã 6 số ứng dụng hiện ra cùng mật khẩu để bật.</p>
           <div className="mb-[18px] flex flex-wrap items-center gap-[22px] [&_img]:h-auto [&_img]:max-w-full [&_img]:rounded-[14px] [&_img]:border [&_img]:border-(--line) [&_img]:bg-white">
-            <img src={setup.qr} alt="Mã QR để thêm Skipli Content vào ứng dụng xác thực" width="220" height="220" />
+            <img src={setup.qr} alt="Mã QR để thêm Skipli Social Media vào ứng dụng xác thực" width="220" height="220" />
             <p className={cx(NOTE_TEXT, "m-0 flex-[1_1_200px]")}>Không quét được? Nhập tay khoá này vào ứng dụng:<br /><code className="mt-1.5 inline-block [font:600_14px/1.5_ui-monospace,Menlo,monospace] tracking-[.04em] break-all text-(--ink)">{setup.secret.match(/.{1,4}/g).join(" ")}</code></p>
           </div>
           <div className="row">

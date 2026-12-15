@@ -117,7 +117,7 @@ export default function LoginShowcase({ signup, trial }: { signup?: any; trial?:
     <aside className="login-show">
       <div className="login-orbs" aria-hidden="true"><i /><i /><i /></div>
       <div className="login-copy">
-        <span className="login-kicker">Skipli Content</span>
+        <span className="login-kicker">Skipli Social Media</span>
         <h2>{SKILLS.length} công cụ AI làm content cho quán của bạn</h2>
         <ul className="login-perks">
           <li>{signup && trial ? `Tặng ${trial} credit dùng thử` : "Tài khoản riêng cho từng quán"}</li>
@@ -136,7 +136,7 @@ export default function LoginShowcase({ signup, trial }: { signup?: any; trial?:
           <div className="ls-view">
             <div className="ls-canvas" ref={canvas}>
               <div className="ls-nav">
-                <span className="ls-logo">S</span><b>Skipli</b><em>Content</em>
+                <span className="ls-logo">S</span><b>Skipli</b><em>Social Media</em>
                 <span className="ls-links"><i>Công cụ</i><i>Tổng quan</i><i>Lịch sử</i></span>
                 <span className="ls-cta">+ Tạo content</span>
               </div>

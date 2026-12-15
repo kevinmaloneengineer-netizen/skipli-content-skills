@@ -128,7 +128,7 @@ export default function PhoneGate({ children }: { children?: ReactNode; }) {
               </form>
             )}
             {error && <p className="form-error" role="alert">{error}</p>}
-            <small className="phone-gate-note">Chúng tôi chỉ dùng thông tin này để liên hệ với bạn về Skipli Content.</small>
+            <small className="phone-gate-note">Chúng tôi chỉ dùng thông tin này để liên hệ với bạn về Skipli Social Media.</small>
             <button type="button" className="link-btn" onClick={() => setPeek(true)}>Xem trước kết quả</button>
           </>
         )}

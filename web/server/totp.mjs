@@ -69,7 +69,7 @@ export function checkTotp(secret, raw, { now = Date.now(), lastStep = -1 } = {})
 }
 
 /** otpauth:// link: the QR code the app scans. */
-export const otpauthUri = ({ secret, account, issuer = "Skipli Content" }) =>
+export const otpauthUri = ({ secret, account, issuer = "Skipli Social Media" }) =>
   `otpauth://totp/${encodeURIComponent(`${issuer}:${account}`)}?secret=${secret}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=6&period=30`;
 
 // Backup codes: 8 of "xxxx-xxxx" (no 0/o/1/l to misread), each works once. Only a hash is kept; it does not

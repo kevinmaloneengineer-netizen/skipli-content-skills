@@ -3,7 +3,7 @@ import type { ReactNode, RefObject } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import type { LucideIcon } from "lucide-react";
 import {
-  ArrowLeftRight, ArrowUpRight, BookOpen, Check, ChevronsLeft, ChevronsRight, ChevronsUpDown, Clock, Globe, Home, Languages, LogOut, Menu, Moon,
+  ArrowUpRight, BookOpen, Check, ChevronsLeft, ChevronsRight, ChevronsUpDown, Clock, Globe, Home, Languages, LogOut, Menu, Moon,
   PenLine, Plus, Search, Settings, Shield, Sparkles, Sun, Telescope, Users, X, Zap,
 } from "lucide-react";
 import { useJobs } from "../context/JobsContext.tsx";
@@ -86,11 +86,11 @@ function Item({ to, icon: Icon, label, active, badge = 0, collapsed }: NavItem &
   );
 }
 
-/** The Virral apps, in the shared order. An app links out only when its address is set (VITE_SOCIAL_URL, VITE_WEBSITE_URL); otherwise "Sắp có". */
-const APP_ICONS = { social: ArrowLeftRight, content: PenLine, website: Globe };
-const APPS = VIRRAL_APPS.map((a) => ({
-  name: a.id === "content" ? "Skipli Content Media" : a.name, // Content's full name only shows in the popover
-  icon: APP_ICONS[a.id],
+/** The Virral apps, in the shared order, without the old Skipli Social app. An app links out only when its address is set (VITE_WEBSITE_URL); otherwise "Sắp có". */
+const APP_ICONS: Record<string, typeof Globe> = { content: PenLine, website: Globe };
+const APPS = VIRRAL_APPS.filter((a) => a.id !== "social").map((a) => ({
+  name: a.id === "content" ? "Skipli Social Media" : a.name, // Content's full name only shows in the popover
+  icon: APP_ICONS[a.id] ?? Globe,
   current: a.id === "content",
   href: a.id === "content" ? null : (APP_URLS as Record<string, string | null>)[a.id] ?? null,
 }));
@@ -133,12 +133,12 @@ function AppSwitcher({ collapsed }: { collapsed?: boolean }) {
         aria-haspopup="menu"
         aria-label="Đổi ứng dụng"
         onClick={() => setOpen((v) => !v)}
-        title={collapsed ? "Skipli Content" : undefined}
+        title={collapsed ? "Skipli Social Media" : undefined}
       >
         <Logo className={LOGO} size={28} />
         {!collapsed && (
           <>
-            <span className="text-[15px] leading-[1.25] font-semibold tracking-[-.015em] whitespace-nowrap" translate="no">Skipli Content</span>
+            <span className="text-[15px] leading-[1.25] font-semibold tracking-[-.015em] whitespace-nowrap" translate="no">Skipli Social Media</span>
             <ChevronsUpDown size={16} className="shrink-0 text-ink-subtle" aria-hidden="true" />
           </>
         )}
@@ -376,7 +376,7 @@ export default function Shell() {
         </button>
         <Link className="inline-flex items-center gap-2.5 text-[15px] font-semibold tracking-[-.01em] text-ink no-underline" to={CONTENT}>
           <Logo className={LOGO} size={28} />
-          <span translate="no">Skipli Content Media</span>
+          <span translate="no">Skipli Social Media</span>
         </Link>
         <Bell />
       </header>

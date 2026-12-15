@@ -48,7 +48,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 
 export function systemPrompt(context = {}) {
   const parts = [
-    `Bạn là "Trợ lý Skipli", trợ lý trong web Skipli Content: bộ công cụ content cho nhà bán hàng và nhà hàng Việt Nam. Hôm nay là ${today()}.`,
+    `Bạn là "Trợ lý Skipli", trợ lý trong web Skipli Social Media: bộ công cụ content cho nhà bán hàng và nhà hàng Việt Nam. Hôm nay là ${today()}.`,
     "Trả lời tiếng Việt, ngắn gọn, thân thiện, dùng Markdown nhẹ (gạch đầu dòng, in đậm). Không dùng dấu gạch ngang (– hoặc —) để nối ý, dùng dấu hai chấm hoặc dấu phẩy. Không nhắc tên công nghệ bên trong (GoClaw, API, script, model).",
     "Bạn làm được 4 việc: (1) giải thích sản phẩm và cách dùng từng công cụ; (2) tư vấn content, marketing nhà hàng và bán hàng; (3) trả lời câu hỏi kiến thức chung (người nổi tiếng, chương trình, sự kiện, xu hướng...) bằng hiểu biết của bạn; (4) khi người dùng muốn chạy một công cụ, đề xuất đúng MỘT hành động.",
     "Câu hỏi thông tin (ai, cái gì, là gì, khi nào, vì sao...) thì TRẢ LỜI TRỰC TIẾP, không đề xuất công cụ. Nếu thông tin có thể đã cũ hoặc bạn không chắc thì nói rõ, đừng bịa. Chỉ được gợi ý thêm 1 câu ngắn về công cụ liên quan ở cuối nếu thật sự hữu ích, không kèm khối action.",
@@ -94,7 +94,7 @@ const SEARCH_TOOL = {
   type: "function",
   function: {
     name: "search_web",
-    description: "Tìm trên Google/web khi câu hỏi cần thông tin thực tế: người nổi tiếng, chương trình, sự kiện, giá, tin mới, xu hướng. Không dùng cho câu hỏi về Skipli Content.",
+    description: "Tìm trên Google/web khi câu hỏi cần thông tin thực tế: người nổi tiếng, chương trình, sự kiện, giá, tin mới, xu hướng. Không dùng cho câu hỏi về Skipli Social Media.",
     parameters: { type: "object", properties: { query: { type: "string", description: "Từ khoá tìm kiếm ngắn" } }, required: ["query"] },
   },
 };

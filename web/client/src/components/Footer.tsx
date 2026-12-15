@@ -89,7 +89,7 @@ export default function Footer() {
           <Link className="brand" to="/">
             <img className="brand-logo" src="/logo.jpg" alt="" width="32" height="32" />
             <span>
-              Skipli <em>Content</em>
+              Skipli <em>Social Media</em>
             </span>
           </Link>
           <p>Nghiên cứu đối thủ, viết bài, dựng video và lên kịch bản bán hàng. Một chỗ cho mọi việc content của nhà bán hàng Việt.</p>

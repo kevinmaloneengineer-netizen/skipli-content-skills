@@ -18,7 +18,7 @@ const QUICK = ["write", "video", "maps", "image"];
  * Home = a scroll-driven film in five scenes:
  *   1. opening - title shrinks away, stickers burst out, a phone feed rises
  *   2–4. one pinned scene per category - cards slide sideways as you scroll
- *   5. outro - quick start + recent runs
+ *   5. outro - recent runs (only when there are some)
  * All motion is CSS driven by --p (see useScenes); small screens get a static layout.
  */
 export default function HomePage() {
@@ -28,7 +28,6 @@ export default function HomePage() {
   const live = useLive(hero); // the phone and preview cards only animate while the opening is on screen
   const { jobs } = useJobs();
   const recent = jobs.slice(0, 5);
-  const ready = SKILLS.filter((s) => s.status !== "soon");
 
   return (
     <div className="home" ref={root}>
@@ -118,22 +117,8 @@ export default function HomePage() {
         </section>
       ))}
 
-      <section className="outro">
-        <h2>
-          Bắt đầu từ <span className="hl">đâu cũng được</span>.
-        </h2>
-        <p>Mọi kết quả đều được lưu. Quét xong có thể viết tiếp ngay từ kết quả đó.</p>
-        <div className="outro-actions">
-          {ready.map((s) => (
-            <Link key={s.id} className="btn big outro-btn" to={s.path} data-tone={s.tone}>
-              <span className="tone-dot" aria-hidden="true" />
-              {s.title}
-              <span aria-hidden="true">→</span>
-            </Link>
-          ))}
-        </div>
-
-        {recent.length > 0 && (
+      {recent.length > 0 && (
+        <section className="outro">
           <div className="recent">
             <div className="section-head">
               <h2>Gần đây</h2>
@@ -145,8 +130,8 @@ export default function HomePage() {
               ))}
             </div>
           </div>
-        )}
-      </section>
+        </section>
+      )}
       <HomeExtras />
     </div>
   );

@@ -14,12 +14,12 @@ export function createLowCreditMail({ store, mailer, publicUrl = process.env.PUB
     // Noted first (the store updates at once), so two runs ending together send one mail.
     await store.updateUser(user.id, { lowCreditMailAt: new Date().toISOString() });
     const link = publicUrl ? `${publicUrl.replace(/\/+$/, "")}/billing` : "";
-    const lead = `Tài khoản Skipli Content của bạn còn ${left} credit.`;
+    const lead = `Tài khoản Skipli Social Media của bạn còn ${left} credit.`;
     const tail = "Lượt chạy lỗi hoặc bị huỷ luôn được hoàn credit. Bạn nhận email này vì số credit vừa xuống dưới " + LOW_CREDITS + "; mỗi 3 ngày tối đa một lần.";
     try {
       await mailer.send({
         to: user.email,
-        subject: `Còn ${left} credit trên Skipli Content`,
+        subject: `Còn ${left} credit trên Skipli Social Media`,
         text: `${lead} Nạp thêm để không bị gián đoạn khi đang làm content${link ? `: ${link}` : " ở trang Credit"}.\n\n${tail}`,
         html: emailHtml({
           preheader: lead,

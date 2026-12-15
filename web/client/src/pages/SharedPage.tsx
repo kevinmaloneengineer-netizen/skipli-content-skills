@@ -15,7 +15,7 @@ export default function SharedPage() {
     api(`/public/shared/${encodeURIComponent(token ?? "")}`).then(({ job: j }) => setJob(j), (e) => setError(e.message));
   }, [token]);
   useEffect(() => {
-    if (job?.title) document.title = `${job.title} · Skipli Content Media`;
+    if (job?.title) document.title = `${job.title} · Skipli Social Media`;
   }, [job]);
   const skill = job && skillByType(job.type);
   return (
@@ -23,7 +23,7 @@ export default function SharedPage() {
       <header className="shared-bar">
         <Link className="brand" to="/">
           <img className="brand-logo" src="/logo.jpg" alt="" width="28" height="28" />
-          <span>Skipli <em>Content</em></span>
+          <span>Skipli <em>Social Media</em></span>
         </Link>
         <span className="shared-note">Kết quả được chia sẻ · chỉ xem</span>
       </header>
@@ -32,7 +32,7 @@ export default function SharedPage() {
           <section className="card shared-gone">
             <h1>Không mở được link</h1>
             <p>{error}</p>
-            <Link className="btn primary" to="/">Xem Skipli Content</Link>
+            <Link className="btn primary" to="/">Xem Skipli Social Media</Link>
           </section>
         ) : !job ? (
           <div className="page-loading" aria-label="Đang tải" />
@@ -48,7 +48,7 @@ export default function SharedPage() {
             </SharedView.Provider>
             <aside className="shared-cta">
               <div>
-                <b>Kết quả này được tạo bằng Skipli Content</b>
+                <b>Kết quả này được tạo bằng Skipli Social Media</b>
                 <span>Công cụ AI cho nhà hàng: phân tích đối thủ, viết bài, làm video món ăn.</span>
               </div>
               <Link className="btn primary" to="/">Dùng thử miễn phí</Link>

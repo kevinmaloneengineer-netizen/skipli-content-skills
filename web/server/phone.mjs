@@ -94,7 +94,7 @@ export function createPhoneGate({ store, env = process.env, sheets = null, fetch
       const sends = (last?.sends ?? []).filter((t) => now - t < 3600_000);
       if (sends.length >= 5 || recent(byPhone, phone, now).length >= 5 || (ip && recent(byIp, ip, now).length >= 10)) throw new PhoneError(429, "Đã gửi mã nhiều lần trong 1 giờ qua, thử lại sau nhé.");
       const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
-      await sms(phone, `${code} is your Skipli Content verification code. It expires in 10 minutes.`);
+      await sms(phone, `${code} is your Skipli Social Media verification code. It expires in 10 minutes.`);
       byPhone.set(phone, [...recent(byPhone, phone, now), now]);
       if (ip) byIp.set(ip, [...recent(byIp, ip, now), now]);
       await store.updateUser(userId, { phoneOtp: { phone, hash: hash(userId, phone, code), exp: now + 10 * 60_000, tries: 0, sentAt: now, sends: [...sends, now] } });

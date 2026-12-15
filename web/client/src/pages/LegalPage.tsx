@@ -9,8 +9,8 @@ const UPDATED = "18/10/2026";
 
 const TERMS = [
   {
-    vi: ["Dịch vụ", "Skipli Content là bộ công cụ dùng AI để nghiên cứu đối thủ, viết bài, dựng video và trả lời khách cho nhà hàng và người bán hàng. Nội dung do AI tạo chỉ để tham khảo: bạn tự kiểm tra trước khi đăng và chịu trách nhiệm về nội dung mình đăng."],
-    en: ["The service", "Skipli Content is a set of AI tools that research competitors, write posts, build videos and answer customers for restaurants and small sellers. AI-made content is a draft: check it before you post it, and you are responsible for what you publish."],
+    vi: ["Dịch vụ", "Skipli Social Media là bộ công cụ dùng AI để nghiên cứu đối thủ, viết bài, dựng video và trả lời khách cho nhà hàng và người bán hàng. Nội dung do AI tạo chỉ để tham khảo: bạn tự kiểm tra trước khi đăng và chịu trách nhiệm về nội dung mình đăng."],
+    en: ["The service", "Skipli Social Media is a set of AI tools that research competitors, write posts, build videos and answer customers for restaurants and small sellers. AI-made content is a draft: check it before you post it, and you are responsible for what you publish."],
   },
   {
     vi: ["Tài khoản", "Mỗi số điện thoại dùng cho một tài khoản. Bạn giữ mật khẩu của mình và chịu trách nhiệm cho mọi hoạt động trong tài khoản. Không tạo nhiều tài khoản để lấy thêm credit dùng thử; tài khoản vi phạm có thể bị khoá."],

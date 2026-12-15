@@ -233,7 +233,7 @@ export default function Layout() {
         <Link className="brand" to="/" onClick={() => pathname === "/" && window.scrollTo({ top: 0, behavior: "smooth" })}>
           <img className="brand-logo" src="/logo.jpg" alt="" width="32" height="32" />
           <span>
-            Skipli <em>Content</em>
+            Skipli <em>Social Media</em>
           </span>
         </Link>
         <nav className="topnav" aria-label="Điều hướng">
