@@ -93,7 +93,7 @@ function ItemCard({ item, onEdit, onDelete }: { item?: any; onEdit: (...args: an
           </Link>
         )}
         <button className="btn small" title="Sao chép" aria-label="Sao chép" onClick={() => copy(item.body)}><CopyIcon /></button>
-        {item.sourceJobId && <Link className="btn small ghost" to={`/content/runs/${item.sourceJobId}`}>Nguồn</Link>}
+        {item.sourceJobId && <Link className="btn small ghost" to={`/aisocialmedia/runs/${item.sourceJobId}`}>Nguồn</Link>}
         <button className="btn small ghost" onClick={onEdit}>Sửa</button>
         <button className="btn small ghost danger" onClick={onDelete}>Xoá</button>
       </div>

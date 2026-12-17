@@ -57,7 +57,7 @@ export function useSubmitJob(type: string): [(input: Record<string, any>) => Pro
       askNotifyPermission(); // inside the click: browsers block the prompt otherwise
       const { job } = await api<{ job: Job }>("/jobs", { method: "POST", body: { type, input: { ...input, uiLang: getLang() } } });
       track(job);
-      navigate(`/content/runs/${job.id}`);
+      navigate(`/aisocialmedia/runs/${job.id}`);
     } catch (e: any) {
       setError(e.message);
     } finally {

@@ -98,7 +98,7 @@ function Errors() {
             </button>
             {open === e.id && (
               <div className="grid gap-2 px-3.5 pt-0 pb-3 [&_pre]:m-0 [&_pre]:max-h-[220px] [&_pre]:overflow-auto [&_pre]:rounded-[10px] [&_pre]:bg-(--surface-2) [&_pre]:p-2.5 [&_pre]:text-[12px] [&_pre]:whitespace-pre-wrap">
-                {e.jobId && <a href={`/content/runs/${e.jobId}`}>Mở tác vụ →</a>}
+                {e.jobId && <a href={`/aisocialmedia/runs/${e.jobId}`}>Mở tác vụ →</a>}
                 {e.stack && <pre>{e.stack}</pre>}
               </div>
             )}

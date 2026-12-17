@@ -438,7 +438,7 @@ function Restyle({ job }: { job: Job; }) {
     try {
       const body = { layout: pick, ratio, texts, tagline, ...(pick === "map" ? { mapLink } : {}), ...(OFFER_TEMPLATES.has(pick) ? { offer } : {}), ...(DISH_TEMPLATES[pick as keyof typeof DISH_TEMPLATES] ? { dishes } : {}) };
       const { job: fresh } = await api(`/jobs/${job.id}/restyle`, { method: "POST", body });
-      navigate(`/content/runs/${fresh.id}`);
+      navigate(`/aisocialmedia/runs/${fresh.id}`);
     } catch (e: any) {
       toast(e.message, { kind: "error" });
       setBusy(false);
@@ -548,7 +548,7 @@ function FollowButton({ url, place = null }: { url?: any; place?: any; }) {
     try {
       await api("/watch", { method: "POST", body: { url, ...(place ? { name: place } : {}) } });
       setState("on");
-      toast(place ? "Đã theo dõi. Mỗi tuần hệ thống xem lại số sao và đánh giá mới của quán, có đánh giá mới sẽ báo ở chuông." : "Đã theo dõi. Mỗi tuần hệ thống kiểm tra lại kênh, có reel mới hay viral sẽ báo ở chuông.", { to: "/content/history" });
+      toast(place ? "Đã theo dõi. Mỗi tuần hệ thống xem lại số sao và đánh giá mới của quán, có đánh giá mới sẽ báo ở chuông." : "Đã theo dõi. Mỗi tuần hệ thống kiểm tra lại kênh, có reel mới hay viral sẽ báo ở chuông.", { to: "/aisocialmedia/history" });
     } catch (e: any) {
       setState("idle");
       toast(e.message, { kind: "error" });
@@ -755,7 +755,7 @@ export default function JobPage() {
   const retry = () => act(async () => {
     const { job: fresh } = await api(`/jobs/${job.id}/retry`, { method: "POST" });
     track(fresh);
-    navigate(`/content/runs/${fresh.id}`);
+    navigate(`/aisocialmedia/runs/${fresh.id}`);
   });
   const remove = () => act(async () => {
     if (!window.confirm("Xoá kết quả này?")) return;

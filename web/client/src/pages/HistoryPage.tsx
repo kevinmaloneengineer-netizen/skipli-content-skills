@@ -69,7 +69,7 @@ function HistoryRow({ job }: { job: Job; }) {
   return (
     <>
     <div className={cx(ROW, deletable ? ROW_COLS_DEL : ROW_COLS)} data-tone={skill?.tone} data-status={job.status}>
-      <Link className="contents gap-3 rounded-xl border border-(--line) bg-(--surface) px-4 py-2.5 text-inherit no-underline shadow-none [transform:none] hover:border-(--line-strong)" to={`/content/runs/${job.id}`}>
+      <Link className="contents gap-3 rounded-xl border border-(--line) bg-(--surface) px-4 py-2.5 text-inherit no-underline shadow-none [transform:none] hover:border-(--line-strong)" to={`/aisocialmedia/runs/${job.id}`}>
         {thumbOf(job) ? (
           <span className="h-[50px] w-20 overflow-hidden rounded-lg [background:var(--art-bg,var(--tone-soft))] small:h-10 small:w-16 small:self-start small:[grid-row:1/span_2] [&_img]:block [&_img]:size-full [&_img]:object-cover" data-thumb="" aria-hidden="true"><img src={`/media/images/${thumbOf(job)}`} alt="" loading="lazy" /></span>
         ) : (

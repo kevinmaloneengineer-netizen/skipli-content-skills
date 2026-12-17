@@ -3,8 +3,8 @@ import type { ReactNode, RefObject } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import type { LucideIcon } from "lucide-react";
 import {
-  ArrowUpRight, BookOpen, Check, ChevronsLeft, ChevronsRight, ChevronsUpDown, Clock, Globe, Home, Languages, LogOut, Menu, Moon,
-  PenLine, Plus, Search, Settings, Shield, Sparkles, Sun, Telescope, Users, X, Zap,
+  ArrowUpRight, BarChart3, BookOpen, Bot, CalendarDays, Check, ChevronsLeft, ChevronsRight, ChevronsUpDown, ClipboardCheck, Clock, FileText, Globe, Home,
+  Images, Inbox, Languages, LogOut, Megaphone, Menu, Moon, PenLine, Plug, Search, Settings, Shield, Sparkles, SquarePen, Sun, Telescope, Users, X, Zap,
 } from "lucide-react";
 import { useJobs } from "../context/JobsContext.tsx";
 import { cx } from "../lib/cx.ts";
@@ -14,15 +14,26 @@ import { APP_URLS, CONTENT } from "../lib/routes.js";
 import { logout, useAuth } from "./AuthGate.tsx";
 import CommandPalette from "./CommandPalette.tsx";
 import ConfirmDialog from "./ConfirmDialog.tsx";
-import { Bell, useTheme } from "./NavExtras.tsx";
+import { useTheme } from "./NavExtras.tsx";
 import { Logo } from "../virral/shared/Logo.tsx";
 import { VIRRAL_APPS } from "../virral/shared/module.ts";
 const ChatWidget = lazy(() => import("./ChatWidget.tsx"));
+// Skipli Social's sidebar counts and notifications bell (lazy: Social's data layer stays out of the first download).
+const SocialSideExtras = lazy(() => import("../social/app/SocialChrome.tsx"));
+const AppBell = lazy(() => import("../social/app/SocialChrome.tsx").then((m) => ({ default: m.AppBell })));
+type SocialCounts = Record<string, number>;
+
+/** Skipli Social's pages (src/social) inside this app: they bring their own AI chat, so Content's is hidden there. */
+const SOCIAL_PAGE = /^\/aisocialmedia\/(agent|calendar|posts|approvals|inbox|campaigns|media|insights|channels)(\/|$)/;
+export const isSocialPage = (path: string) =>
+  path === CONTENT || path === `${CONTENT}/` || SOCIAL_PAGE.test(path) || (/^\/aisocialmedia\/settings\/[^/]/.test(path) && !/^\/aisocialmedia\/settings\/(usage|billing|account)$/.test(path));
 
 const COLLAPSE_KEY = "virral:sidebar";
 const typing = (e: KeyboardEvent) => e.target instanceof HTMLElement && (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable);
 
 // Shared class lists. Buttons name font-sans because there is no preflight, so form controls don't inherit the font.
+/** Sidebar words in the UI language, worded like the pages they open (the page translator would pick generic ones). */
+const tr = (vi: string, en: string) => (getLang() === "en" ? en : vi);
 const ICON_BTN = "grid shrink-0 cursor-pointer place-items-center rounded-lg border-0 bg-transparent text-ink-subtle hover:bg-sunken hover:text-ink"; // + a size
 const LOGO = "size-7 rounded-lg object-cover";
 const POP = "absolute rounded-xl border border-line bg-surface";
@@ -131,7 +142,7 @@ function AppSwitcher({ collapsed }: { collapsed?: boolean }) {
         className={cx("flex cursor-pointer items-center gap-2.5 rounded-lg border-0 bg-transparent [font:inherit] whitespace-nowrap text-ink hover:bg-sunken", collapsed ? "p-1" : "-ml-1 py-1 pr-2 pl-1")}
         aria-expanded={open}
         aria-haspopup="menu"
-        aria-label="Đổi ứng dụng"
+        aria-label={tr("Đổi ứng dụng", "Switch app")}
         onClick={() => setOpen((v) => !v)}
         title={collapsed ? "Skipli Social Media" : undefined}
       >
@@ -224,40 +235,62 @@ function AccountMenu({ collapsed }: { collapsed?: boolean }) {
 }
 
 /** The sidebar column, as a sticky rail on wide screens or inside the phone drawer. `vx-side` stays as a hook for the bell's CSS. */
-const SIDE = "vx-side flex flex-col gap-1.5 border-r border-line bg-surface pt-3.5 pb-3";
+const SIDE = "vx-side flex flex-col gap-1.5 *:shrink-0 border-r border-line bg-surface pt-3.5 pb-3";
 const SCROLL = "overflow-x-hidden overflow-y-auto";
 
 function Sidebar({ collapsed = false, inDrawer = false, onCollapse, onSearch }: { collapsed?: boolean; inDrawer?: boolean; onCollapse: () => void; onSearch: () => void }) {
   const { pathname, search } = useLocation();
   const { notices } = useJobs();
+  const [counts, setCounts] = useState<SocialCounts>({});
   // On a tool page the sidebar follows the tool's goal: research and review tools light "Nghiên cứu"
   // (competitor research, §2.1), writing and video tools "Tạo nội dung".
   const tool = CONTENT_TOOLS.find((s) => s.path === pathname);
   const raw = tool ? goalOf(tool.id)?.id : new URLSearchParams(search).get("goal");
   const goal = raw === "reviews" ? "research" : raw;
   const onTools = pathname.startsWith(`${CONTENT}/tools`);
-  const onRivals = pathname.startsWith(`${CONTENT}/competitors`);
+  const under = (p: string) => pathname === `${CONTENT}/${p}` || pathname.startsWith(`${CONTENT}/${p}/`);
   const unread = notices.filter((n) => !n.read).length; // runs that finished and are not opened yet
-  // Only Content's own pages (§2): Social and Website live in the app switcher.
+  // Skipli Social Media: Content's tools and Skipli Social's pages, one sidebar (as in the Figma design).
   const groups: { label?: string; items: NavItem[] }[] = [
     {
       items: [
-        { to: CONTENT, icon: Home, label: "Trang chủ" },
-        { to: `${CONTENT}/tools?goal=research`, icon: Telescope, label: "Nghiên cứu", active: onTools && goal === "research" },
-        { to: `${CONTENT}/tools?goal=create`, icon: Sparkles, label: "Tạo nội dung", active: onTools && goal !== "research" },
-        { to: `${CONTENT}/history`, icon: Clock, label: "Lịch sử", badge: unread, active: pathname.startsWith(`${CONTENT}/history`) || pathname.startsWith(`${CONTENT}/runs`) },
+        { to: CONTENT, icon: Home, label: tr("Trang chủ", "Home") },
+        { to: `${CONTENT}/agent`, icon: Bot, label: "AI Agent" },
       ],
     },
     {
-      label: "Thư viện",
+      label: tr("Đăng bài", "Publishing"),
       items: [
-        { to: `${CONTENT}/library`, icon: BookOpen, label: "Thư viện" },
-        { to: `${CONTENT}/competitors`, icon: Users, label: "Đối thủ", active: onRivals },
+        { to: `${CONTENT}/posts`, icon: FileText, label: tr("Bài đăng", "Posts"), active: under("posts") },
+        { to: `${CONTENT}/calendar`, icon: CalendarDays, label: tr("Lịch đăng", "Calendar"), active: under("calendar") },
+        { to: `${CONTENT}/approvals`, icon: ClipboardCheck, label: tr("Duyệt bài", "Approvals"), badge: counts[`${CONTENT}/approvals`] },
+        { to: `${CONTENT}/inbox`, icon: Inbox, label: tr("Hộp thư", "Inbox"), badge: counts[`${CONTENT}/inbox`] },
+        { to: `${CONTENT}/campaigns`, icon: Megaphone, label: tr("Chiến dịch", "Campaigns"), active: under("campaigns") },
       ],
     },
     {
-      label: "Không gian làm việc",
-      items: [{ to: `${CONTENT}/settings`, icon: Settings, label: "Cài đặt", active: pathname.startsWith(`${CONTENT}/settings`) || pathname.startsWith(`${CONTENT}/admin`) }],
+      label: tr("Nghiên cứu", "Research"),
+      items: [
+        { to: `${CONTENT}/tools?goal=research`, icon: Telescope, label: tr("Nghiên cứu", "Research"), active: onTools && goal === "research" },
+        { to: `${CONTENT}/tools?goal=create`, icon: Sparkles, label: tr("Tạo nội dung", "Create"), active: onTools && goal !== "research" },
+        { to: `${CONTENT}/competitors`, icon: Users, label: tr("Đối thủ", "Competitors"), active: under("competitors") },
+        { to: `${CONTENT}/insights`, icon: BarChart3, label: tr("Thống kê", "Insights"), active: under("insights") },
+      ],
+    },
+    {
+      label: tr("Thư viện", "Library"),
+      items: [
+        { to: `${CONTENT}/library`, icon: BookOpen, label: tr("Thư viện", "Library") },
+        { to: `${CONTENT}/media`, icon: Images, label: tr("Ảnh & video", "Media") },
+        { to: `${CONTENT}/history`, icon: Clock, label: tr("Lịch sử", "History"), badge: unread, active: under("history") || under("runs") },
+      ],
+    },
+    {
+      label: tr("Không gian làm việc", "Workspace"),
+      items: [
+        { to: `${CONTENT}/channels`, icon: Plug, label: tr("Kênh", "Channels"), badge: counts[`${CONTENT}/channels`], active: under("channels") },
+        { to: `${CONTENT}/settings`, icon: Settings, label: tr("Cài đặt", "Settings"), active: under("settings") || under("admin") },
+      ],
     },
   ];
   const collapseLabel = collapsed ? "Mở rộng thanh bên" : "Thu gọn thanh bên";
@@ -277,11 +310,11 @@ function Sidebar({ collapsed = false, inDrawer = false, onCollapse, onSearch }: 
           "mb-1 inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-lg border border-brand-600 bg-brand-600 font-sans text-[14px] leading-[normal] font-medium text-white no-underline hover:border-brand-700 hover:bg-brand-700",
           collapsed ? "w-10 p-0" : "w-full px-3.5",
         )}
-        to={`${CONTENT}/tools?goal=research`}
-        title={collapsed ? "Nghiên cứu mới" : undefined}
+        to={`${CONTENT}/posts/new`}
+        title={collapsed ? tr("Bài đăng mới", "New post") : undefined}
       >
-        <Plus size={16} aria-hidden="true" />
-        <Label collapsed={collapsed}>Nghiên cứu mới</Label>
+        <SquarePen size={16} aria-hidden="true" />
+        <Label collapsed={collapsed}>{tr("Bài đăng mới", "New post")}</Label>
       </Link>
       <button
         type="button"
@@ -304,7 +337,7 @@ function Sidebar({ collapsed = false, inDrawer = false, onCollapse, onSearch }: 
       {/* `vx-side-foot` stays as a hook for the bell's CSS */}
       <div className={cx("vx-side-foot mt-auto flex items-center gap-1.5 border-t border-line pt-2.5", collapsed && "flex-col")}>
         <AccountMenu collapsed={collapsed} />
-        <Bell />
+        <Suspense fallback={null}><SocialSideExtras onCounts={setCounts} /><AppBell /></Suspense>
       </div>
     </>
   );
@@ -378,7 +411,7 @@ export default function Shell() {
           <Logo className={LOGO} size={28} />
           <span translate="no">Skipli Social Media</span>
         </Link>
-        <Bell />
+        <Suspense fallback={null}><AppBell side="bottom" /></Suspense>
       </header>
       {/* The collapsed rail doesn't scroll, so its menus can open over the page instead of being cut off at 64px. */}
       <aside className={cx(SIDE, "sticky top-0 h-dvh phone:hidden", collapsed ? "z-10 items-center overflow-visible px-2.5" : cx(SCROLL, "px-3"))} aria-label="Thanh bên">
@@ -400,7 +433,7 @@ export default function Shell() {
           </Suspense>
         </div>
       </main>
-      <Suspense fallback={null}><ChatWidget /></Suspense>
+      {!isSocialPage(pathname) && <Suspense fallback={null}><ChatWidget /></Suspense>}
       <CommandPalette open={palette} onClose={closePalette} onToggleTheme={toggle} />
       {needCredits && (
         <ConfirmDialog title="Hết credit" body={needCredits} okLabel="Nạp credit" cancelLabel="Để sau" okClass="primary" onOk={() => navigate(`${CONTENT}/settings/billing`)} onClose={() => setNeedCredits(null)} />

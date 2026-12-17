@@ -17,7 +17,7 @@
     "noFallthroughCasesInSwitch": true,
     "types": ["vite/client"],
     "baseUrl": ".",
-    "paths": { "@/*": ["src/*"] }
+    "paths": { "@social/*": ["src/social/*"], "@/*": ["src/*"] }
   },
   "include": ["src", "../shared"]
 }

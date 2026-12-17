@@ -107,7 +107,7 @@ export default function CloneBoard({ job }: { job: Job; }) {
         });
         setSaved((s) => new Set(s).add(p.id));
       }
-      toast(list.length > 1 ? `Đã lưu ${list.length} bài vào thư viện` : "Đã lưu vào thư viện", { to: "/content/library?kind=saved" });
+      toast(list.length > 1 ? `Đã lưu ${list.length} bài vào thư viện` : "Đã lưu vào thư viện", { to: "/aisocialmedia/library?kind=saved" });
     } catch (e: any) {
       toast(e.message, { kind: "error" });
     } finally {

@@ -4,7 +4,7 @@ import { Download, ExternalLink, RotateCcw, Send, Trash2 } from "lucide-react";
 import { useCopy, useToast } from "../context/ToastContext.tsx";
 import { api } from "../lib/api.ts";
 import { cx } from "../lib/cx.ts";
-import { APP_URLS } from "../lib/routes.js";
+import { CONTENT } from "../lib/routes.js";
 import { safeHref } from "../lib/safeUrl.js";
 import { OwnerOnly } from "../lib/sharedView.tsx";
 import type { Job } from "../lib/types.ts";
@@ -21,8 +21,8 @@ interface NewsPost {
   developing?: boolean;
 }
 
-/** Where Social imports a batch (shared contract): its import page with the run and a 48 h token. */
-const SOCIAL = (APP_URLS as Record<string, string | null>).social;
+/** Where Social imports a batch (shared contract): its import page with the run and a 48 h token. Social's pages are part of this app now. */
+const SOCIAL = CONTENT;
 
 /** "Tin tức hôm nay" result: each post (image, caption, sources to check), remove / restore, then one hand-off to Social. */
 export default function NewsResult({ job }: { job: Job }) {

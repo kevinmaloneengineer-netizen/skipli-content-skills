@@ -1,6 +1,7 @@
 // Generated from the Vietnamese strings in client/src (scratchpad extract + Groq translation). See lib/i18n.js.
 // Edit by hand to fix a translation; regenerate to pick up new strings.
 export const EN = {
+"theo dõi mỗi tuần": "followed weekly",
 "\". Kiểm tra các cột dưới đây, sai thì chọn lại.": "\". Check the columns below, re‑select if wrong.",
 "# Món chính\nPhở bò tái - 65.000đ - Nước dùng hầm xương 12 tiếng, bánh phở tươi *\nPhở gà ta - 60.000đ\nBún bò Huế - 65.000đ - Cay nhẹ, có chả cua\n\n# Món thêm\nQuẩy - 10.000đ\nTrứng chần - 8.000đ\n\n# Đồ uống\nTrà đá - 5.000đ\nCà phê sữa đá - 25.000đ": "# Main dishes\nPhở bò tái - 65,000đ - 12‑hour bone broth, fresh rice noodles *\nPhở gà ta - 60,000đ\nBún bò Huế - 65,000đ - Lightly spicy, with crab cake\n\n# Add‑ons\nQuẩy - 10,000đ\nSteamed egg - 8,000đ\n\n# Drinks\nIced tea - 5,000đ\nIced coffee with milk - 25,000đ",
 "$200 đến $500": "$200 to $500",

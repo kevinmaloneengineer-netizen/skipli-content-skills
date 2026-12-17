@@ -1033,12 +1033,12 @@ export async function createApp(config, adapter) {
     res.json(draftOf(job, Number.isNaN(idea) ? null : idea));
   });
 
-  /** "Turn into post": sends the owner to Social's composer with the run's title and caption in the URL. */
+  /** "Turn into post": opens Social's composer (part of this app now, /aisocialmedia/posts/new) with the run's title and caption in the URL. */
   api.get("/content/runs/:id/to-social", async (req, res) => {
     const job = await loadJob(req);
     if (job.status !== "done") throw new HttpError(409, "Kết quả chưa xong");
     const idea = req.query.idea === undefined ? null : Number.parseInt(String(req.query.idea), 10);
-    res.redirect(302, handoffUrl(process.env.SOCIAL_URL || process.env.VITE_SOCIAL_URL || "/social", job, Number.isNaN(idea) ? null : idea));
+    res.redirect(302, handoffUrl("/aisocialmedia", job, Number.isNaN(idea) ? null : idea));
   });
 
   // ---- "Tin tức hôm nay" → Skipli Social (contract in socialBatch.mjs) ----
