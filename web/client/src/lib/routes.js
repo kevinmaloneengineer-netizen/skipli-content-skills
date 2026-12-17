@@ -1,7 +1,7 @@
-// Where things live inside Virral. Content owns /content/*; Social and Website are separate apps on
+// Where things live inside Virral. Content owns /aisocialmedia/*; Social and Website are separate apps on
 // the same domain (getvirral.com/social, /website). VITE_SOCIAL_URL / VITE_WEBSITE_URL point elsewhere
 // while the apps are deployed apart.
-export const CONTENT = "/content";
+export const CONTENT = "/aisocialmedia";
 // The server imports constants.js too: import.meta.env only exists in the Vite bundle.
 const ENV = import.meta.env ?? {};
 export const SOCIAL = (ENV.VITE_SOCIAL_URL || "/social").replace(/\/$/, "");
@@ -20,8 +20,8 @@ export const runPath = (id) => `${CONTENT}/runs/${id}`;
 // Content's server builds the link (title and caption in the query, see server/virral.mjs handoffUrl) and redirects.
 export const turnIntoPost = (runId, idea) => `/api/content/runs/${encodeURIComponent(runId)}/to-social${idea != null ? `?idea=${idea}` : ""}`;
 
-/** Jobs that moved to Social (spec §2.1): old Content paths send the owner there. */
-export const MOVED_TO_SOCIAL = { schedule: `${SOCIAL}/calendar`, inbox: `${SOCIAL}/inbox`, review: `${SOCIAL}/inbox` };
+/** Jobs that moved to Social (spec §2.1). Social's pages now live in this app under /aisocialmedia, so these stay inside it. */
+export const MOVED_TO_SOCIAL = { schedule: `${CONTENT}/calendar`, inbox: `${CONTENT}/inbox`, review: `${CONTENT}/inbox` };
 
 /** Links that leave this app (Social, Website) must be plain <a href>, not router links. */
 export const isExternal = (to) => !to.startsWith(CONTENT) && (to.startsWith(SOCIAL) || to.startsWith(WEBSITE) || /^https?:/.test(to));

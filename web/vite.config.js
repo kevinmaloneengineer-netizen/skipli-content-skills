@@ -41,7 +41,12 @@ const darkToggle = {
 export default defineConfig({
   root: "client",
   plugins: [react(), darkToggle, tailwindcss()],
-  resolve: { alias: { "@": fileURLToPath(new URL("./client/src", import.meta.url)) } },
+  resolve: {
+    alias: {
+      "@social": fileURLToPath(new URL("./client/src/social", import.meta.url)),
+      "@": fileURLToPath(new URL("./client/src", import.meta.url)),
+    },
+  },
   server: {
     host: "127.0.0.1",
     port: 3000,

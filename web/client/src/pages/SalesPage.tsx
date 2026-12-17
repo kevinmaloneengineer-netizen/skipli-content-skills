@@ -66,7 +66,7 @@ export default function SalesPage() {
       askNotifyPermission(); // inside the click: browsers block the prompt otherwise
       const { job } = await api("/sales/analyze", { method: "POST", body: { dataUrl, mapping, business, uiLang: getLang() } });
       track(job);
-      navigate(`/content/runs/${job.id}`);
+      navigate(`/aisocialmedia/runs/${job.id}`);
     } catch (err: any) {
       setError(err.message);
     } finally {

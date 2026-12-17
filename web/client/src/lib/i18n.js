@@ -6,11 +6,12 @@
 let EN = {};
 let patterns = [];
 
+/** English unless the user picked Vietnamese. */
 export function getLang() {
   try {
-    return localStorage.getItem("lang") === "en" ? "en" : "vi";
+    return localStorage.getItem("lang") === "vi" ? "vi" : "en";
   } catch {
-    return "vi";
+    return "en";
   }
 }
 
@@ -140,7 +141,11 @@ export function translate(text) {
     // Weekdays first: "Thứ 7, 10/10" must not read as the queue's "Thứ ${n}".
     const day = t.match(/^(?:Thứ ([2-7])|Chủ nhật)(.*)$/);
     if (day) return text.replace(t, `${day[1] ? DAYS[day[1]] : "Sun"}${day[2]}`);
-    for (const p of patterns) if (p.re.test(t)) return text.replace(t, t.replace(p.re, p.out));
+    // The filled-in parts get their own English when they have one ("Video hướng dẫn: Thư viện mẫu content").
+    for (const p of patterns) {
+      const m = t.match(p.re);
+      if (m) return text.replace(t, p.out.replace(/\$(\d)/g, (_, i) => EN[m[+i]] ?? m[+i]));
+    }
     // Progress steps show the server's phase without its trailing "…".
     if (!t.endsWith("…")) {
       const dotted = `${t}…`;
@@ -190,8 +195,10 @@ function translateTree(root) {
 
 /** Call once at start-up: translates the page now and whatever renders later. */
 export async function startTranslator() {
-  if (getLang() !== "en") return;
-  document.documentElement.lang = "en";
+  if (getLang() !== "en") {
+    document.documentElement.lang = "vi";
+    return;
+  }
   // The dictionary (~110 KB) loads only for English readers.
   const dict = await import("./i18n-en.js");
   EN = dict.EN;

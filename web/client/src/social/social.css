@@ -1,0 +1,465 @@
+/*
+ * Skipli Social pages inside Skipli Social Media (src/social). The rest of the app has no Tailwind preflight yet
+ * (styles.css keeps its own reset), but the Social pages were built on it. So preflight runs here only inside
+ * `.social-app` (the Social page area, its overlays and toasts), generated from tailwindcss/preflight.css.
+ * Layer `social` sits above `legacy` and below `utilities` (order in app.css).
+ */
+@layer social {
+/* styles.css styles bare elements (input, h1, kbd, select…); preflight below doesn't reset every property it sets,
+   so these put the ones it misses back to what Tailwind pages expect (this layer beats `legacy` at any specificity). */
+:where(.social-app) :where(h1, h2, h3) { font-family: inherit; letter-spacing: inherit; font-optical-sizing: auto; }
+:where(.social-app) :where(input, select, textarea) { width: auto; transition: none; }
+:where(.social-app) textarea { min-height: 0; }
+:where(.social-app) :where(input, select, textarea):focus { outline: revert; box-shadow: none; }
+:where(.social-app) select { appearance: revert; background-image: none; cursor: revert; }
+:where(.social-app) select:disabled { opacity: revert; cursor: revert; }
+:where(.social-app) kbd { background: none; border-radius: 0; box-shadow: none; }
+:where(.social-app) button:not(:disabled) { cursor: pointer; }
+:where(.social-app) button:disabled { cursor: not-allowed; }
+:where(.social-app) ::selection { background: var(--color-brand-100); }
+:where(.social-app) :focus-visible { outline: 2px solid var(--color-brand-500); outline-offset: 2px; }
+/*
+  1. Prevent padding and border from affecting element width. (https://github.com/mozdevs/cssremedy/issues/4)
+  2. Remove default margins and padding
+  3. Reset all borders.
+*/
+
+.social-app,
+:where(.social-app) *,
+:where(.social-app)::after,
+:where(.social-app) ::after,
+:where(.social-app)::before,
+:where(.social-app) ::before,
+:where(.social-app)::backdrop,
+:where(.social-app) ::backdrop,
+:where(.social-app)::file-selector-button,
+:where(.social-app) ::file-selector-button {
+  box-sizing: border-box; /* 1 */
+  margin: 0; /* 2 */
+  padding: 0; /* 2 */
+  border: 0 solid; /* 3 */
+}
+
+/*
+  1. Use a consistent sensible line-height in all browsers.
+  2. Prevent adjustments of font size after orientation changes in iOS.
+  3. Use a more readable tab size.
+  4. Use the user's configured `sans` font-family by default.
+  5. Use the user's configured `sans` font-feature-settings by default.
+  6. Use the user's configured `sans` font-variation-settings by default.
+  7. Disable tap highlights on iOS.
+*/
+
+.social-app,
+.social-app {
+  line-height: 1.5; /* 1 */
+  -webkit-text-size-adjust: 100%; /* 2 */
+  tab-size: 4; /* 3 */
+  font-family: --theme(
+    --default-font-family,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    'Helvetica Neue',
+    'Noto Sans',
+    Arial,
+    sans-serif,
+    'Apple Color Emoji',
+    'Segoe UI Emoji',
+    'Segoe UI Symbol',
+    'Noto Color Emoji'
+  ); /* 4 */
+  font-feature-settings: --theme(--default-font-feature-settings, normal); /* 5 */
+  font-variation-settings: --theme(--default-font-variation-settings, normal); /* 6 */
+  -webkit-tap-highlight-color: transparent; /* 7 */
+}
+
+/*
+  1. Add the correct height in Firefox.
+  2. Correct the inheritance of border color in Firefox. (https://bugzilla.mozilla.org/show_bug.cgi?id=190655)
+  3. Reset the default border style to a 1px solid border.
+*/
+
+:where(.social-app) hr {
+  height: 0; /* 1 */
+  color: inherit; /* 2 */
+  border-top-width: 1px; /* 3 */
+}
+
+/*
+  Add the correct text decoration in Chrome, Edge, and Safari.
+*/
+
+:where(.social-app) abbr:where([title]) {
+  -webkit-text-decoration: underline dotted;
+  text-decoration: underline dotted;
+}
+
+/*
+  Remove the default font size and weight for headings.
+*/
+
+:where(.social-app) h1,
+:where(.social-app) h2,
+:where(.social-app) h3,
+:where(.social-app) h4,
+:where(.social-app) h5,
+:where(.social-app) h6 {
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+/*
+  Reset links to optimize for opt-in styling instead of opt-out.
+*/
+
+:where(.social-app) a {
+  color: inherit;
+  -webkit-text-decoration: inherit;
+  text-decoration: inherit;
+}
+
+/*
+  Add the correct font weight in Edge and Safari.
+*/
+
+:where(.social-app) b,
+:where(.social-app) strong {
+  font-weight: bolder;
+}
+
+/*
+  1. Use the user's configured `mono` font-family by default.
+  2. Use the user's configured `mono` font-feature-settings by default.
+  3. Use the user's configured `mono` font-variation-settings by default.
+  4. Correct the odd `em` font sizing in all browsers.
+*/
+
+:where(.social-app) code,
+:where(.social-app) kbd,
+:where(.social-app) samp,
+:where(.social-app) pre {
+  font-family: --theme(
+    --default-mono-font-family,
+    ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Monaco,
+    Consolas,
+    'Liberation Mono',
+    'Courier New',
+    monospace
+  ); /* 1 */
+  font-feature-settings: --theme(--default-mono-font-feature-settings, normal); /* 2 */
+  font-variation-settings: --theme(--default-mono-font-variation-settings, normal); /* 3 */
+  font-size: 1em; /* 4 */
+}
+
+/*
+  Add the correct font size in all browsers.
+*/
+
+:where(.social-app) small {
+  font-size: 80%;
+}
+
+/*
+  Prevent `sub` and `sup` elements from affecting the line height in all browsers.
+*/
+
+:where(.social-app) sub,
+:where(.social-app) sup {
+  font-size: 75%;
+  line-height: 0;
+  position: relative;
+  vertical-align: baseline;
+}
+
+:where(.social-app) sub {
+  bottom: -0.25em;
+}
+
+:where(.social-app) sup {
+  top: -0.5em;
+}
+
+/*
+  1. Remove text indentation from table contents in Chrome and Safari. (https://bugs.chromium.org/p/chromium/issues/detail?id=999088, https://bugs.webkit.org/show_bug.cgi?id=201297)
+  2. Correct table border color inheritance in all Chrome and Safari. (https://bugs.chromium.org/p/chromium/issues/detail?id=935729, https://bugs.webkit.org/show_bug.cgi?id=195016)
+  3. Remove gaps between table borders by default.
+*/
+
+:where(.social-app) table {
+  text-indent: 0; /* 1 */
+  border-color: inherit; /* 2 */
+  border-collapse: collapse; /* 3 */
+}
+
+/*
+  Use the modern Firefox focus style for all focusable elements.
+*/
+
+:where(.social-app):-moz-focusring:where(:not(iframe)), :where(.social-app) :-moz-focusring:where(:not(iframe)) {
+  outline: auto;
+}
+
+/*
+  Add the correct vertical alignment in Chrome and Firefox.
+*/
+
+:where(.social-app) progress {
+  vertical-align: baseline;
+}
+
+/*
+  Add the correct display in Chrome and Safari.
+*/
+
+:where(.social-app) summary {
+  display: list-item;
+}
+
+/*
+  Make lists unstyled by default.
+*/
+
+:where(.social-app) ol,
+:where(.social-app) ul,
+:where(.social-app) menu {
+  list-style: none;
+}
+
+/*
+  1. Make replaced elements `display: block` by default. (https://github.com/mozdevs/cssremedy/issues/14)
+  2. Add `vertical-align: middle` to align replaced elements more sensibly by default. (https://github.com/jensimmons/cssremedy/issues/14#issuecomment-634934210)
+      This can trigger a poorly considered lint error in some tools but is included by design.
+*/
+
+:where(.social-app) img,
+:where(.social-app) svg,
+:where(.social-app) video,
+:where(.social-app) canvas,
+:where(.social-app) audio,
+:where(.social-app) iframe,
+:where(.social-app) embed,
+:where(.social-app) object {
+  display: block; /* 1 */
+  vertical-align: middle; /* 2 */
+}
+
+/*
+  Constrain images and videos to the parent width and preserve their intrinsic aspect ratio. (https://github.com/mozdevs/cssremedy/issues/14)
+*/
+
+:where(.social-app) img,
+:where(.social-app) video {
+  max-width: 100%;
+  height: auto;
+}
+
+/*
+  1. Inherit font styles in all browsers.
+  2. Remove border radius in all browsers.
+  3. Remove background color in all browsers.
+  4. Ensure consistent opacity for disabled states in all browsers.
+*/
+
+:where(.social-app) button,
+:where(.social-app) input,
+:where(.social-app) select,
+:where(.social-app) optgroup,
+:where(.social-app) textarea,
+:where(.social-app)::file-selector-button,
+:where(.social-app) ::file-selector-button {
+  font: inherit; /* 1 */
+  font-feature-settings: inherit; /* 1 */
+  font-variation-settings: inherit; /* 1 */
+  letter-spacing: inherit; /* 1 */
+  color: inherit; /* 1 */
+  border-radius: 0; /* 2 */
+  background-color: transparent; /* 3 */
+  opacity: 1; /* 4 */
+}
+
+/*
+  Restore default font weight.
+*/
+
+:where(.social-app) :where(select:is([multiple], [size])) optgroup {
+  font-weight: bolder;
+}
+
+/*
+  Restore indentation.
+*/
+
+:where(.social-app) :where(select:is([multiple], [size])) optgroup option {
+  padding-inline-start: 20px;
+}
+
+/*
+  Restore space after button.
+*/
+
+:where(.social-app)::file-selector-button, :where(.social-app) ::file-selector-button {
+  margin-inline-end: 4px;
+}
+
+/*
+  Reset the default placeholder opacity in Firefox. (https://github.com/tailwindlabs/tailwindcss/issues/3300)
+*/
+
+:where(.social-app)::placeholder, :where(.social-app) ::placeholder {
+  opacity: 1;
+}
+
+/*
+  Set the default placeholder color to a semi-transparent version of the current text color in browsers that do not
+  crash when using `color-mix(…)` with `currentcolor`. (https://github.com/tailwindlabs/tailwindcss/issues/17194)
+*/
+
+@supports (not (-webkit-appearance: -apple-pay-button)) /* Not Safari */ or
+  (contain-intrinsic-size: 1px) /* Safari 17+ */ {
+  :where(.social-app)::placeholder, :where(.social-app) ::placeholder {
+    color: color-mix(in oklab, currentcolor 50%, transparent);
+  }
+}
+
+/*
+  Prevent resizing textareas horizontally by default.
+*/
+
+:where(.social-app) textarea {
+  resize: vertical;
+}
+
+/*
+  Remove the inner padding in Chrome and Safari on macOS.
+*/
+
+:where(.social-app)::-webkit-search-decoration, :where(.social-app) ::-webkit-search-decoration {
+  -webkit-appearance: none;
+}
+
+/*
+  1. Ensure date/time inputs have the same height when empty in iOS Safari.
+  2. Ensure text alignment can be changed on date/time inputs in iOS Safari.
+*/
+
+:where(.social-app)::-webkit-date-and-time-value, :where(.social-app) ::-webkit-date-and-time-value {
+  min-height: 1lh; /* 1 */
+  text-align: inherit; /* 2 */
+}
+
+/*
+  Prevent height from changing on date/time inputs in macOS Safari when the input is set to `display: block`.
+*/
+
+:where(.social-app)::-webkit-datetime-edit, :where(.social-app) ::-webkit-datetime-edit {
+  display: inline-flex;
+}
+
+/*
+  Remove excess padding from pseudo-elements in date/time inputs to ensure consistent height across browsers.
+*/
+
+:where(.social-app)::-webkit-datetime-edit-fields-wrapper, :where(.social-app) ::-webkit-datetime-edit-fields-wrapper {
+  padding: 0;
+}
+
+:where(.social-app)::-webkit-datetime-edit,
+:where(.social-app) ::-webkit-datetime-edit,
+:where(.social-app)::-webkit-datetime-edit-year-field,
+:where(.social-app) ::-webkit-datetime-edit-year-field,
+:where(.social-app)::-webkit-datetime-edit-month-field,
+:where(.social-app) ::-webkit-datetime-edit-month-field,
+:where(.social-app)::-webkit-datetime-edit-day-field,
+:where(.social-app) ::-webkit-datetime-edit-day-field,
+:where(.social-app)::-webkit-datetime-edit-hour-field,
+:where(.social-app) ::-webkit-datetime-edit-hour-field,
+:where(.social-app)::-webkit-datetime-edit-minute-field,
+:where(.social-app) ::-webkit-datetime-edit-minute-field,
+:where(.social-app)::-webkit-datetime-edit-second-field,
+:where(.social-app) ::-webkit-datetime-edit-second-field,
+:where(.social-app)::-webkit-datetime-edit-millisecond-field,
+:where(.social-app) ::-webkit-datetime-edit-millisecond-field,
+:where(.social-app)::-webkit-datetime-edit-meridiem-field,
+:where(.social-app) ::-webkit-datetime-edit-meridiem-field {
+  padding-block: 0;
+}
+
+/*
+  Center dropdown marker shown on inputs with paired `<datalist>`s in Chrome. (https://github.com/tailwindlabs/tailwindcss/issues/18499)
+*/
+
+:where(.social-app)::-webkit-calendar-picker-indicator, :where(.social-app) ::-webkit-calendar-picker-indicator {
+  line-height: 1;
+}
+
+/*
+  Remove the additional `:invalid` styles in Firefox. (https://github.com/mozilla/gecko-dev/blob/2f9eacd9d3d995c937b4251a5557d95d494c9be1/layout/style/res/forms.css#L728-L737)
+*/
+
+:where(.social-app):-moz-ui-invalid, :where(.social-app) :-moz-ui-invalid {
+  box-shadow: none;
+}
+
+/*
+  Correct the inability to style the border radius in iOS Safari.
+*/
+
+:where(.social-app) button,
+:where(.social-app) input:where([type='button'], [type='reset'], [type='submit']),
+:where(.social-app)::file-selector-button,
+:where(.social-app) ::file-selector-button {
+  appearance: button;
+}
+
+/*
+  Correct the cursor style of increment and decrement buttons in Safari.
+*/
+
+:where(.social-app)::-webkit-inner-spin-button,
+:where(.social-app) ::-webkit-inner-spin-button,
+:where(.social-app)::-webkit-outer-spin-button,
+:where(.social-app) ::-webkit-outer-spin-button {
+  height: auto;
+}
+
+/*
+  Make elements with the HTML hidden attribute stay hidden by default.
+*/
+
+:where(.social-app) [hidden]:where(:not([hidden='until-found'])) {
+  display: none !important;
+}
+}
+
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+@utility scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-strong) transparent;
+}
+
+@keyframes social-slide-in-right { from { transform: translateX(24px); opacity: 0 } to { transform: none; opacity: 1 } }
+@keyframes social-pop-in { from { transform: scale(.97); opacity: 0 } to { transform: none; opacity: 1 } }
+@keyframes social-fade-in { from { opacity: 0 } to { opacity: 1 } }
+@utility animate-slide-in { animation: social-slide-in-right .2s ease-out; }
+@utility animate-pop { animation: social-pop-in .15s ease-out; }
+@utility animate-fade { animation: social-fade-in .15s ease-out; }
+
+/* "Write with AI": a 7-color gradient border that runs around the button. */
+@property --ai-angle { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes ai-spin { to { --ai-angle: 360deg; } }
+@utility ai-rainbow {
+  border: 2px solid transparent;
+  background:
+    linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
+    conic-gradient(from var(--ai-angle), #ff3b30, #ff9500, #ffcc00, #34c759, #00c7be, #007aff, #af52de, #ff3b30) border-box;
+  animation: ai-spin 3s linear infinite;
+  @media (prefers-reduced-motion: reduce) { animation: none; }
+}

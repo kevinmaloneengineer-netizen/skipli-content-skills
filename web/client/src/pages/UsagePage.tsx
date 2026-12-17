@@ -105,13 +105,13 @@ function Activity({ data }: { data?: any; }) {
       <div className={cx(PANEL, PANEL_H3, "gap-3")}>
         <header>
           <h3>Gần đây</h3>
-          <Link to="/content/history">Tất cả →</Link>
+          <Link to="/aisocialmedia/history">Tất cả →</Link>
         </header>
         {recent.length === 0 && <p className="hint">Chưa có lần chạy nào.</p>}
         <ul className="m-0 grid list-none gap-1.5 p-0">
           {recent.map((j: any) => (
             <li key={j.id} data-tone={skillByType(j.type)?.tone}>
-              <Link to={`/content/runs/${j.id}`} className="-mx-2.5 my-0 grid grid-cols-[10px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-xl px-2.5 py-2 text-(--ink) no-underline hover:bg-(--surface-2)">
+              <Link to={`/aisocialmedia/runs/${j.id}`} className="-mx-2.5 my-0 grid grid-cols-[10px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-xl px-2.5 py-2 text-(--ink) no-underline hover:bg-(--surface-2)">
                 <span className="size-2.5 rounded-full bg-(--tone)" aria-hidden="true" />
                 <span className="grid min-w-0 [&_b]:truncate [&_b]:text-[13px] [&_b]:font-semibold [&_small]:text-[11.5px] [&_small]:text-(--muted)"><b>{j.title || skillByType(j.type)?.title}</b><small>{ago(j.createdAt)}</small></span>
                 <StatusBadge status={j.status} />

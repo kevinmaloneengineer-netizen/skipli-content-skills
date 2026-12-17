@@ -11,7 +11,7 @@ const KEY = "assistant-chat";
 const HELLO = { role: "assistant", content: "Chào bạn! Mình là **Trợ lý Skipli**. Hỏi mình cách dùng công cụ nào, xin ý tưởng content, hoặc nhờ mình chạy giúp, ví dụ *\"quét kênh facebook.com/tenkenh\"*." };
 
 function suggestions(path: string) {
-  if (path.startsWith("/content/runs/")) return ["Tóm tắt kết quả này giúp mình", "Mình nên làm gì tiếp theo?", "Viết 3 bài từ kết quả này"];
+  if (path.startsWith("/aisocialmedia/runs/")) return ["Tóm tắt kết quả này giúp mình", "Mình nên làm gì tiếp theo?", "Viết 3 bài từ kết quả này"];
   if (path === "/fb" || path === "/fanpage") return ["Công cụ này chạy thế nào?", "Quét kênh nào thì có ích?"];
   return ["Web này làm được những gì?", "Gợi ý content tuần này cho quán lẩu", "Viết 3 bài Facebook cho quán cà phê"];
 }
@@ -35,7 +35,7 @@ function ActionCard({ action, onRun }: { action?: any; onRun: (...args: any[]) =
       </dl>
       {action.error && <p className="ai-action-err">{action.error}</p>}
       {action.jobId ? (
-        <Link className="btn small primary" to={`/content/runs/${action.jobId}`}>{job ? `${STATUS[job.status]} · Xem kết quả →` : "Xem kết quả →"}</Link>
+        <Link className="btn small primary" to={`/aisocialmedia/runs/${action.jobId}`}>{job ? `${STATUS[job.status]} · Xem kết quả →` : "Xem kết quả →"}</Link>
       ) : (
         <div className="ai-action-btns">
           {action.valid && <button type="button" className="btn small primary" disabled={action.busy} onClick={onRun}>{action.busy ? "Đang tạo…" : "Chạy"}</button>}

@@ -74,7 +74,7 @@ function RivalCard({ c, onChange, canFollow }: { c?: any; onChange: (...args: an
           <h3>Mới phát hiện</h3>
           <ol className={cx(RIVAL_LIST, "[&_a]:flex [&_a]:items-baseline [&_a]:gap-2.5 [&_a]:rounded-[10px] [&_a]:bg-[color-mix(in_srgb,var(--kind)_8%,var(--surface))] [&_a]:px-2.5 [&_a]:py-[7px] [&_a]:text-[14px] [&_a]:text-(--ink) [&_a]:no-underline")}>
             {c.events.map((e: any) => (
-              <li key={e.id}><Link to={`/content/runs/${e.id}`}><time>{day(e.createdAt)}</time>{e.title.replace(/^Theo dõi (sao )?·?\s*/, "")}</Link></li>
+              <li key={e.id}><Link to={`/aisocialmedia/runs/${e.id}`}><time>{day(e.createdAt)}</time>{e.title.replace(/^Theo dõi (sao )?·?\s*/, "")}</Link></li>
             ))}
           </ol>
         </div>
@@ -85,7 +85,7 @@ function RivalCard({ c, onChange, canFollow }: { c?: any; onChange: (...args: an
           <h3>Đã phân tích {c.runs.length} lần</h3>
           <ul className={cx(RIVAL_LIST, "grid-cols-[repeat(auto-fill,minmax(150px,1fr))] [&_a]:flex [&_a]:justify-between [&_a]:gap-2 [&_a]:rounded-[10px] [&_a]:border [&_a]:border-(--line) [&_a]:px-2.5 [&_a]:py-1.5 [&_a]:text-[13px] [&_a]:text-(--ink) [&_a]:no-underline [&_a:hover]:border-(--line-strong)")}>
             {c.runs.map((r: any) => (
-              <li key={r.id}><Link to={`/content/runs/${r.id}`}><span>{skillByType(r.type)?.short ?? r.type}</span><time>{day(r.createdAt)}</time></Link></li>
+              <li key={r.id}><Link to={`/aisocialmedia/runs/${r.id}`}><span>{skillByType(r.type)?.short ?? r.type}</span><time>{day(r.createdAt)}</time></Link></li>
             ))}
           </ul>
         </div>

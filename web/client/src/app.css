@@ -5,10 +5,11 @@
  */
 /* Layer order: the old page CSS (styles.css and virral.css, both wrapped in `legacy` by vite.config.js so their own
    specificity still decides between them) sits under Tailwind's utilities, so a utility always wins over an old rule. */
-@layer theme, legacy, utilities;
+@layer theme, legacy, social, utilities;
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
 @import "./virral/shared/theme.css";
+@import "./social/social.css";
 
 /* Breakpoints (the old CSS's max-widths). Registered wide to small so the smaller one wins where both apply.
    `narrow:` (≤1100px): the 320px side panels and two-column grids drop to one column.
