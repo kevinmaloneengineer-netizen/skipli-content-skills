@@ -103,7 +103,8 @@ export function LoginPage() {
   // A brand-new account (signed up, or just confirmed its email) starts at the home page, not at the
   // page an earlier session left in ?next.
   if (pendingVerify) goHome.current = true;
-  if (!guest) return <Navigate to={goHome.current ? "/" : back} replace />;
+  const invite = new URLSearchParams(search).get("invite"); // a team invite from the owner's email (server/team.mjs)
+  if (!guest) return <Navigate to={invite ? "/aisocialmedia" : goHome.current ? "/" : back} replace />;
 
   const set = (k: string) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }));
   const accounts = mode === "accounts";
@@ -139,7 +140,7 @@ export function LoginPage() {
         <LoginShowcase signup={signup} trial={trial} />
       </Suspense>
       <div className="login-side">
-      {pendingVerify ? <VerifyCard email={user?.email} trial={trial} sendError={sendError} onDone={reload} /> : mfa ? <MfaCard onDone={() => { setForgot(false); return reload(); }} /> : forgot ? <ForgotCard onBack={() => setForgot(false)} onDone={reload} /> : (
+      {invite && mode === "accounts" && !pendingVerify && !mfa ? <InviteCard token={invite} onDone={reload} /> : pendingVerify ? <VerifyCard email={user?.email} trial={trial} sendError={sendError} onDone={reload} /> : mfa ? <MfaCard onDone={() => { setForgot(false); return reload(); }} /> : forgot ? <ForgotCard onBack={() => setForgot(false)} onDone={reload} /> : (
       <form className="login-card" onSubmit={submit}>
         <img src="/assistant/wave.png" alt="" className="login-mascot" onError={(e) => (e.currentTarget.hidden = true)} />
         <h1>{setup ? "Tạo tài khoản quản trị" : creating ? "Tạo tài khoản" : "Chào mừng trở lại"}</h1>
@@ -194,6 +195,71 @@ export function LoginPage() {
       )}
       </div>
     </div>
+  );
+}
+
+/** Joining a restaurant's team from an emailed invite: your name and a password, then you're in. */
+function InviteCard({ token, onDone }: { token: string; onDone: () => Promise<unknown> | void }) {
+  const [info, setInfo] = useState<{ email: string; role: string; restaurant: string; invitedBy: string } | null>(null);
+  const [loadError, setLoadError] = useState("");
+  const [name, setName] = useState("");
+  const [password, setPassword] = useState("");
+  const [again, setAgain] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    api(`/invite?token=${encodeURIComponent(token)}`).then(setInfo, (e: any) => setLoadError(e.message));
+  }, [token]);
+
+  async function join(e: FormEvent) {
+    e.preventDefault();
+    setError("");
+    if (password !== again) return setError("Hai lần nhập mật khẩu không khớp");
+    setBusy(true);
+    try {
+      await api("/invite/accept", { method: "POST", body: { token, name, password } });
+      await onDone();
+    } catch (err: any) {
+      setError(err.message);
+      setBusy(false);
+    }
+  }
+
+  if (loadError || !info) {
+    return (
+      <div className="login-card">
+        <h1>Lời mời vào nhóm</h1>
+        {loadError ? <p className="form-error" role="alert">{loadError}</p> : <p>Đang mở lời mời…</p>}
+        {loadError && <Link className="btn" to="/login">Tới trang đăng nhập</Link>}
+      </div>
+    );
+  }
+  return (
+    <form className="login-card" onSubmit={join}>
+      <h1>Lời mời vào nhóm</h1>
+      {info.restaurant && <p className="notranslate"><b>{info.restaurant}</b></p>}
+      <p>{info.role === "manager" ? `${info.invitedBy} mời bạn làm quản lý trên Skipli Social Media. Đặt mật khẩu để vào nhóm. Công cụ AI bạn dùng sẽ trừ vào credit của chủ quán.` : `${info.invitedBy} mời bạn làm nhân viên trên Skipli Social Media. Đặt mật khẩu để vào nhóm. Công cụ AI bạn dùng sẽ trừ vào credit của chủ quán.`}</p>
+      <label className="field">
+        <span className="field-label">Email</span>
+        <input type="email" value={info.email} readOnly autoComplete="username" />
+      </label>
+      <label className="field">
+        <span className="field-label">Tên của bạn</span>
+        <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" autoFocus required />
+      </label>
+      <label className="field">
+        <span className="field-label">Mật khẩu (ít nhất 8 ký tự)</span>
+        <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" minLength={8} required />
+      </label>
+      <label className="field">
+        <span className="field-label">Nhập lại mật khẩu</span>
+        <input type="password" value={again} onChange={(e) => setAgain(e.target.value)} autoComplete="new-password" required aria-invalid={again !== "" && again !== password} />
+        {again !== "" && again !== password && <small className="field-warn">Chưa khớp với mật khẩu ở trên</small>}
+      </label>
+      {error && <p className="form-error" role="alert">{error}</p>}
+      <button className="btn primary" disabled={busy || !name.trim() || password.length < 8 || !again}>{busy ? "Đang vào nhóm…" : "Vào nhóm"}</button>
+      <small className="login-consent">Bằng việc vào nhóm, bạn đồng ý với <Link to="/terms">Điều khoản sử dụng</Link> và <Link to="/privacy">Chính sách bảo mật</Link>.</small>
+    </form>
   );
 }
 

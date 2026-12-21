@@ -43,6 +43,9 @@ export const CREDIT_COST = {
   "review-compare": 3, // two review reads per place, up to 5 places
   trends: 2, // two Google Trends reads
   news: 3, // "Tin tức hôm nay": reading and checking articles for up to 5 posts (text models only)
+  // Skipli Social's AI (server/social/ai/http.ts), taken only when the AI answered. Chat and reply ideas are free.
+  "social-captions": 1, // Write with AI: 3 captions, like "Viết bài"
+  "social-plan": 2, // Plan week with AI, like "Chiến dịch"
 };
 export const costOf = (type) => CREDIT_COST[type] ?? 1;
 
@@ -115,7 +118,19 @@ export function createBilling({ store, env = process.env, fetchFn = fetch, onLow
     return data;
   }
 
-  const metered = (user) => !!user && user.role !== "admin" && typeof user.credits === "number";
+  /**
+   * Whose credits a person spends: a team member (invited by email, `workspaceOf` = the owner's id) spends
+   * the owner's; everyone else their own. Team members never have a balance of their own.
+   */
+  const payerOf = (user) => (user?.workspaceOf && store.getUser(user.workspaceOf)) || user;
+  const metered = (user) => {
+    const payer = payerOf(user);
+    return !!payer && payer.role !== "admin" && typeof payer.credits === "number";
+  };
+  /** The balance a person spends from (null when not metered). */
+  const creditsOf = (user) => (metered(user) ? payerOf(user).credits : null);
+  const outOf = (cost, left, user) =>
+    new BillingError(402, user?.workspaceOf ? `Hết credit: lượt này cần ${cost} credit, ví của chủ quán còn ${left}. Nhờ chủ quán nạp thêm nhé.` : `Hết credit: lượt này cần ${cost} credit, bạn còn ${left}. Nạp thêm ở trang Credit nhé.`);
 
   /** Credits from a paid Checkout Session, once per session id. */
   async function credit(session) {
@@ -190,32 +205,42 @@ export function createBilling({ store, env = process.env, fetchFn = fetch, onLow
     currency,
     metered,
     costOf,
+    payerOf,
+    creditsOf,
 
     /** Job middleware: enough credits for this run (checked again in charge, which is synchronous). */
     check(user, type) {
       if (!metered(user)) return;
       const cost = costOf(type);
-      if (user.credits < cost) throw new BillingError(402, `Hết credit: lượt này cần ${cost} credit, bạn còn ${user.credits}. Nạp thêm ở trang Credit nhé.`);
+      const left = creditsOf(user);
+      if (left < cost) throw outOf(cost, left, user);
     },
 
     /** Take the run's credits; returns the amount to note on the job (null when not metered). */
     async charge(user, type) {
       if (!metered(user)) return null;
       const cost = costOf(type);
-      const fresh = store.getUser(user.id);
-      if (fresh.credits < cost) throw new BillingError(402, `Hết credit: lượt này cần ${cost} credit, bạn còn ${fresh.credits}. Nạp thêm ở trang Credit nhé.`);
+      const fresh = store.getUser(payerOf(user).id); // a team member's run comes off the owner's balance
+      if (fresh.credits < cost) throw outOf(cost, fresh.credits, user);
       const before = fresh.credits; // `fresh` is the stored account itself: read before the update changes it
       const left = before - cost;
-      await store.updateUser(user.id, { credits: left });
+      await store.updateUser(fresh.id, { credits: left });
       // Just went under the line: a reminder to top up (sent in the background, never holds the run).
-      if (onLow && before >= lowAt && left < lowAt) Promise.resolve(onLow(store.getUser(user.id), left)).catch(() => {});
+      if (onLow && before >= lowAt && left < lowAt) Promise.resolve(onLow(store.getUser(fresh.id), left)).catch(() => {});
       return cost;
+    },
+
+    /** Credits taken for a run that then could not start: back to whoever paid them. */
+    async giveBack(user, credits) {
+      if (!credits || !metered(user)) return;
+      const payer = store.getUser(payerOf(user).id);
+      await store.updateUser(payer.id, { credits: payer.credits + credits });
     },
 
     /** A run that failed or was canceled gives its credits back (once: the job is marked refunded). */
     async refund(job) {
       if (!job?.credits || job.refunded || !job.userId) return false;
-      const user = store.getUser(job.userId);
+      const user = payerOf(store.getUser(job.userId)); // a team member's run paid from the owner's balance
       if (!user || typeof user.credits !== "number") return false;
       await store.updateJob(job.id, { refunded: true });
       await store.updateUser(user.id, { credits: user.credits + job.credits });
@@ -224,6 +249,7 @@ export function createBilling({ store, env = process.env, fetchFn = fetch, onLow
 
     /** Stripe Checkout page for one pack; the page comes back to /billing. */
     async checkout(user, packId, origin) {
+      if (user.workspaceOf) throw new BillingError(403, "Chỉ chủ quán nạp credit. Bạn dùng chung ví credit của chủ quán.");
       if (!secret) throw new BillingError(503, "Chưa cấu hình thanh toán (STRIPE_SECRET_KEY).");
       const pack = packsNow().find((p) => p.id === packId);
       if (!pack) throw new BillingError(400, "Gói credit không hợp lệ");
@@ -286,7 +312,8 @@ export function createBilling({ store, env = process.env, fetchFn = fetch, onLow
       return {
         enabled: !!secret,
         metered: metered(user),
-        credits: metered(user) ? user.credits : null,
+        credits: creditsOf(user),
+        shared: !!user.workspaceOf, // a team member: the owner's balance, no top-ups
         packs: packsNow(),
         currency,
         costs: CREDIT_COST,

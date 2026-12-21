@@ -1,7 +1,7 @@
 import type { FormEvent } from "react";
 import { useEffect, useState } from "react";
 
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import QRCode from "qrcode";
 import { BackLink } from "../components/SkillShell.tsx";
 import PageHeader from "../components/PageHeader.tsx";
@@ -192,55 +192,17 @@ function TwoStep() {
   );
 }
 
-/** The Facebook Pages this account posts to: connect (Facebook Login), see them, disconnect. */
+/** Channels (Facebook, Instagram, Google…) are connected in one place: Skipli Social Media → Channels. */
 function FacebookPages() {
-  const { facebook, reload } = useAuth();
-  const user = useUser();
-  const toast = useToast();
-  const { search, hash } = useLocation();
-  const navigate = useNavigate();
-  const pages = user.fbPages ?? [];
-  // Back from Facebook: say how it went once, then clean the address.
-  useEffect(() => {
-    const q = new URLSearchParams(search);
-    if (!q.get("fb")) return;
-    if (q.get("fb") === "ok") toast(`Đã kết nối ${q.get("n")} Fanpage.`);
-    else toast(q.get("msg") || "Chưa kết nối được Facebook.");
-    reload();
-    navigate("/account#facebook", { replace: true });
-  }, [search]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { hash } = useLocation();
   useEffect(() => {
     if (hash === "#facebook") document.getElementById("facebook")?.scrollIntoView({ block: "start" });
   }, [hash]);
-  if (!facebook) return null;
-
-  async function remove(page: { id: string | number | boolean; name: any; }) {
-    try {
-      await api(`/facebook/pages/${encodeURIComponent(page.id)}`, { method: "DELETE" });
-      toast(`Đã ngắt kết nối ${page.name}`);
-      reload();
-    } catch (err: any) {
-      toast(err.message);
-    }
-  }
-
   return (
     <section className={CARD} id="facebook">
-      <h2>Fanpage Facebook</h2>
-      <p className={NOTE}>Kết nối một lần, sau đó bấm "Đăng Fanpage" ở mọi kết quả viết bài để đăng thẳng lên Trang của bạn, ngay hoặc hẹn giờ. Web chỉ đăng khi bạn bấm, không bao giờ tự đăng.</p>
-      {pages.length > 0 && (
-        <ul className="mx-0 mt-0 mb-4 grid list-none gap-2 p-0 [&_li]:flex [&_li]:items-center [&_li]:gap-3 [&_li]:rounded-[14px] [&_li]:border [&_li]:border-(--line) [&_li]:bg-(--field) [&_li]:px-3 [&_li]:py-2.5 [&_b]:min-w-0 [&_b]:flex-1 [&_b]:wrap-anywhere">
-          {pages.map((p) => (
-            <li key={p.id}>
-              <span className="fb-avatar" aria-hidden="true">f</span>{/* the Page picture is on Facebook's servers, which the page's CSP does not load */}
-              <b>{p.name}</b>
-              <button type="button" className="btn small ghost" onClick={() => remove(p)}>Ngắt kết nối</button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <a className="btn primary" href="/api/facebook/connect">{pages.length ? "Kết nối lại hoặc thêm Trang" : "Kết nối Facebook"}</a>
-      <small className="field-hint mt-2.5 block text-(--muted)">Chỉ đăng được lên Fanpage bạn quản lý, không đăng được lên trang cá nhân. Khi Facebook hỏi, hãy chọn các Trang muốn dùng và cho phép quyền đăng bài.</small>
+      <h2>Kênh mạng xã hội</h2>
+      <p className={NOTE}>Facebook, Instagram, Google và các kênh khác giờ kết nối ở một chỗ: trang Kênh của Skipli Social Media. Fanpage bạn đã kết nối ở đây trước kia được chuyển sang đó tự động. Ở mọi kết quả viết bài, bấm Tạo bài đăng để chọn kênh và giờ đăng.</p>
+      <Link className="btn primary" to="/aisocialmedia/channels">Mở trang Kênh</Link>
     </section>
   );
 }

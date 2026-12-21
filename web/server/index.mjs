@@ -4,12 +4,12 @@ import { connectFirestore, firestoreAdapter } from "./store/firestore.mjs";
 import { memoryAdapter } from "./store/memory.mjs";
 
 const config = loadConfig();
-const adapter =
-  config.store === "memory"
-    ? memoryAdapter()
-    : firestoreAdapter(connectFirestore(config.firebase), config.firebase.prefix);
+const db = config.store === "memory" ? null : connectFirestore(config.firebase);
+const adapter = db ? firestoreAdapter(db, config.firebase.prefix) : memoryAdapter();
+config.socialDb = db; // Skipli Social keeps its data in the same Firestore (its own collections)
 
-const { app, runner, errors } = await createApp(config, adapter);
+const { app, runner, errors, social } = await createApp(config, adapter);
+social.startPublisher(); // scheduled Social posts go out even when nobody has the app open
 const server = app.listen(config.port, config.host, () => {
   const mode = [
     config.goclaw.mock ? "GOCLAW_MOCK=1" : `GoClaw ${config.goclaw.url}`,

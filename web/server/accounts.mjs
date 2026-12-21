@@ -69,6 +69,7 @@ export const publicUser = (u) =>
     phoneVerified: !!u.phone, // "Mở khoá kết quả" (server/phone.mjs): phone confirmed by SMS
     leadDone: !!u.lead, // …and the restaurant details given
     restaurant: u.lead?.restaurant ?? "", // shown under the name in the Virral sidebar footer
+    team: u.workspaceOf ? { role: u.teamRole ?? "staff" } : null, // invited by email onto an owner's team (server/team.mjs)
     createdAt: u.createdAt,
   };
 /** Not confirmed yet: an account made before sign-ups waited for their code (cleaned up after a day). */
@@ -270,12 +271,19 @@ export function createAccounts({ store, dataDir, signup = null }) {
       if (req.method === "POST" && /^\/api\/public\/surveys\/[^/]+\/answers$/.test(req.path)) return next();
       // Skipli Social reads a finished news run with a signed token (checked in the route), without cookies.
       if ((req.method === "GET" || req.method === "OPTIONS") && SOCIAL_BATCH.test(req.path)) return next();
-      const open = ["/api/login", "/api/login/mfa", "/api/session", "/api/setup", "/api/logout", "/api/signup", "/api/stripe/webhook", "/api/password/forgot", "/api/password/reset", "/api/client-error", "/api/verify", "/api/verify/resend"].includes(req.path) || (req.method === "GET" && /^\/api\/(samples|public)\//.test(req.path)) || (req.method === "GET" && !req.path.startsWith("/api/") && !req.path.startsWith("/media/")) || (req.method === "GET" && req.path.startsWith("/media/") && !!req.sharedJobs);
+      const open = ["/api/login", "/api/login/mfa", "/api/session", "/api/setup", "/api/logout", "/api/signup", "/api/stripe/webhook", "/api/password/forgot", "/api/password/reset", "/api/client-error", "/api/verify", "/api/verify/resend", "/api/invite", "/api/invite/accept"].includes(req.path) || (req.method === "GET" && /^\/api\/(samples|public)\//.test(req.path)) || (req.method === "GET" && !req.path.startsWith("/api/") && !req.path.startsWith("/media/")) || (req.method === "GET" && req.path.startsWith("/media/") && !!req.sharedJobs);
       if (open) return next();
       if (req.path.startsWith("/api/")) return res.status(401).set("Cache-Control", "no-store").json({ error: "Cần đăng nhập", auth: true });
       res.status(401).send("Cần đăng nhập");
     },
     signedIn: (req) => !!userOf(req),
+    /** A team member's account (server/team.mjs): made from an emailed invite, so the email is confirmed. */
+    createMember: ({ email, password, name, credits }) => create({ email, password, name, credits }),
+    /** Signs this browser in as `user` (the invite link was just accepted). */
+    startSession(req, res, user) {
+      signIn(req, res, user);
+      if (cookieOf(req, PENDING_COOKIE)) setCookie(req, res, "", 0, PENDING_COOKIE);
+    },
     /** A key for another signed link (e.g. the Social batch token), derived from the session secret. */
     derive: (label) => createHmac("sha256", secret).update(`derive:${label}`).digest(),
 

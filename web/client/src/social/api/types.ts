@@ -19,8 +19,31 @@ export interface User {
   avatarHue: number
 }
 
+/** Someone on the team, as Settings → Team shows them. */
+export interface TeamMember extends User {
+  /** Their sign-in email (null for the owner in the offline demo). */
+  email: string | null
+}
+
+/** An email invite not accepted yet. */
+export interface TeamInvite {
+  id: ID
+  email: string
+  role: Exclude<Role, 'owner'>
+  invitedBy: string
+  createdAt: string
+  expiresAt: string
+}
+
+export interface TeamState {
+  members: TeamMember[]
+  invites: TeamInvite[]
+  /** False when the server can't send email: the owner copies the invite link instead. */
+  emailEnabled: boolean
+}
+
 /**
- * A personal link + PIN the owner gives a team member, so they can use the
+ * Offline demo only (older data): a personal link + PIN the owner gives a team member, so they can use the
  * connected channels without ever getting the Facebook/Google/... logins.
  */
 export interface AccessLink {

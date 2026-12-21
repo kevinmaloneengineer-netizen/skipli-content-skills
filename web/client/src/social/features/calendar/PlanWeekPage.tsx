@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { addDays, format, parseISO } from 'date-fns'
 import { CalendarPlus, RefreshCw, Sparkles } from 'lucide-react'
+import { API_MODE } from '@social/api'
 import { useAccounts, usePlanWeek, useSavePost, useSettings } from '@social/api/hooks'
 import type { PlannedPost, Platform, Voice } from '@social/api/types'
 import { Button } from '@social/components/ui/Button'
@@ -150,7 +151,7 @@ export function PlanWeekPage() {
           <Button variant="primary" className="w-full" icon={rows ? <RefreshCw className="size-4" /> : <Sparkles className="size-4" />} onClick={generate} loading={plan.isPending}>
             {rows ? 'Plan again' : 'Plan my week'}
           </Button>
-          <p className="text-xs text-ink-subtle">Times are in {zoneLabel()}. AI won’t make up prices or deals: check every post before it goes out.</p>
+          <p className="text-xs text-ink-subtle">Times are in {zoneLabel()}. AI won’t make up prices or deals: check every post before it goes out.{API_MODE === 'http' && ' Each plan uses 2 credits.'}</p>
         </Card>
 
         <div className="min-w-0 space-y-3">

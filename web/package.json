@@ -10,8 +10,8 @@
     "dev": "node scripts/dev.mjs",
     "dev:server": "node --watch server/index.mjs",
     "dev:client": "vite",
-    "build": "tsc -p client && vite build",
-    "typecheck": "tsc -p client",
+    "build": "tsc -p client && tsc -p server/social && vite build",
+    "typecheck": "tsc -p client && tsc -p server/social",
     "start": "node server/index.mjs",
     "test": "node --test \"test/*.test.mjs\"",
     "test:firestore": "cd ../deploy/firebase && npx -y firebase-tools@15 emulators:exec --only firestore --project demo-skipli-test \"cd ../../web && node --test 'test/*.test.mjs'\""

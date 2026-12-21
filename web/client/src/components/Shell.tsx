@@ -362,6 +362,7 @@ export default function Shell() {
   const [drawer, setDrawer] = useState(false);
   const [palette, setPalette] = useState(false);
   const [needCredits, setNeedCredits] = useState<string | null>(null);
+  const teamMember = !!useAuth().user?.team;
   const closePalette = useCallback(() => setPalette(false), []);
 
   useEffect(() => {
@@ -436,7 +437,8 @@ export default function Shell() {
       {!isSocialPage(pathname) && <Suspense fallback={null}><ChatWidget /></Suspense>}
       <CommandPalette open={palette} onClose={closePalette} onToggleTheme={toggle} />
       {needCredits && (
-        <ConfirmDialog title="Hết credit" body={needCredits} okLabel="Nạp credit" cancelLabel="Để sau" okClass="primary" onOk={() => navigate(`${CONTENT}/settings/billing`)} onClose={() => setNeedCredits(null)} />
+        // A team member spends the owner's credits and can't top up: just the message.
+        <ConfirmDialog title="Hết credit" body={needCredits} okLabel={teamMember ? "Đã hiểu" : "Nạp credit"} cancelLabel={teamMember ? "Đóng" : "Để sau"} okClass="primary" onOk={() => (teamMember ? setNeedCredits(null) : navigate(`${CONTENT}/settings/billing`))} onClose={() => setNeedCredits(null)} />
       )}
     </div>
   );

@@ -13,9 +13,9 @@ import { useAuth } from '../../components/AuthGate.tsx'
 
 /**
  * The Skipli Social pages inside Skipli Social Media (one app with Content's tools), replacing Social's AppLayout:
- * Social's base styles and 14px text (`social-app`, see social.css), toasts, confirms, the AI chat, the restaurant
- * time zone, and the signed-in owner and restaurant shown in place of the demo data's. Until Social's server moves in,
- * Social's data is the demo data kept in this browser.
+ * Social's base styles and 14px text (`social-app`, see social.css), toasts, confirms, the AI chat and the restaurant
+ * time zone. The data is the signed-in account's own restaurant on the server (server/social); in the offline demo
+ * (VITE_API_MODE=mock) the account's names are shown in place of the sample restaurant's.
  */
 export default function SocialRoot() {
   const { user } = useAuth()
@@ -24,15 +24,32 @@ export default function SocialRoot() {
   useEffect(() => {
     qc.invalidateQueries({ queryKey: ['session'] })
   }, [user?.restaurant, user?.name, qc])
-  const { data: session } = useSession()
+  const { data: session, error, refetch } = useSession()
   const timeZone = session?.restaurant.timezone
+  // The app's sign-in ended (signed out on another tab, account removed): reload, and the login page shows.
+  useEffect(() => {
+    const out = () => window.location.reload()
+    window.addEventListener('skipli:signed-out', out)
+    return () => window.removeEventListener('skipli:signed-out', out)
+  }, [])
   setZone(timeZone)
   return (
     <ToastProvider>
       <ConfirmProvider>
         <ChatProvider>
           <div className="social-app text-sm">
-            {session ? <Outlet key={timeZone} /> : <PageLoader />}
+            {session ? (
+              <Outlet key={timeZone} />
+            ) : error ? (
+              <div className="grid place-items-center gap-3 py-24 text-center text-ink-muted">
+                <p>{error instanceof Error ? error.message : 'Couldn’t load your posts.'}</p>
+                <button type="button" onClick={() => refetch()} className="rounded-full border border-line-strong bg-surface px-4 py-2 font-medium text-ink hover:bg-sunken">
+                  Try again
+                </button>
+              </div>
+            ) : (
+              <PageLoader />
+            )}
             <AssistantWidget />
           </div>
         </ChatProvider>

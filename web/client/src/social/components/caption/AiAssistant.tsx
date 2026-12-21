@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Sparkles, RotateCcw } from 'lucide-react'
+import { API_MODE } from '@social/api'
 import { useGenerateCaptions, useSettings } from '@social/api/hooks'
 import type { CaptionLength, EmojiLevel, Platform, Voice } from '@social/api/types'
 import { Button } from '@social/components/ui/Button'
@@ -139,6 +140,7 @@ export function AiAssistant({
             </Button>
           )}
         </div>
+        {API_MODE === 'http' && <p className="text-xs text-ink-subtle">Each try uses 1 credit, only when the AI writes something.</p>}
 
         {gen.isPending && (
           <div className="space-y-2.5 pt-2">

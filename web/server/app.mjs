@@ -24,7 +24,9 @@ import { competitorsOf } from "./competitors.mjs";
 import { makeClip } from "./watch.mjs";
 import { createLimits } from "./limits.mjs";
 import { pageConfigured, publishToPage } from "./facebookPage.mjs";
-import { createFacebookConnect, FacebookError } from "./fbConnect.mjs";
+import { createSocial } from "./social/host.mjs";
+import { createTeam, TeamError } from "./team.mjs";
+import { createFacebookConnect } from "./fbConnect.mjs";
 import { createPhoneGate, LEAD_HEADER, PhoneError } from "./phone.mjs";
 import { createSheets } from "./sheets.mjs";
 import { openStore } from "./store/index.mjs";
@@ -222,7 +224,7 @@ export async function createApp(config, adapter) {
   // SIGNUP=1: customers make their own account with trial credits and top up through Stripe (./billing.mjs).
   const mailer = config.mailer ?? createMailer(config.mailEnv ?? process.env); // sign-up and password codes, reminders
   const lowCreditMail = createLowCreditMail({ store, mailer, publicUrl: (config.billingEnv ?? process.env).PUBLIC_URL ?? process.env.PUBLIC_URL ?? "" });
-  const fb = createFacebookConnect({ store, env: config.fbEnv ?? process.env, fetchFn: config.fbFetch ?? fetch }); // each customer's own Facebook Pages
+  const fb = createFacebookConnect({ env: config.fbEnv ?? process.env }); // Pages connected before Channels: they move to Social
   const billing = createBilling({ store, env: config.billingEnv ?? process.env, fetchFn: config.fetchFn, onLow: lowCreditMail, lowAt: LOW_CREDITS });
   // Sign-up rules read live, so the admin's settings page applies without a restart.
   const signupRules = {
@@ -254,6 +256,10 @@ export async function createApp(config, adapter) {
   const goclaw = createGoclawClient(config.goclaw);
   const facebook = createFacebookSource(config.facebook);
   // Tests build a config without `video`: keep their files out of the repo.
+  // Skipli Social's pages (posts, calendar, approvals, inbox, channels…): ./social/host.mjs.
+  const social = await createSocial({ db: config.socialDb ?? null, prefix: config.firebase?.prefix ?? "", dataDir: config.video?.dataDir ?? path.join(tmpdir(), `skipli-social-${process.pid}`), store, billing, fb });
+  // Settings → Team in Skipli Social Media: email invites, roles, removing people (./team.mjs).
+  const team = accounts ? createTeam({ store, mailer, accounts, social }) : null;
   const video = createVideoService(config.video ?? { dataDir: path.join(tmpdir(), `skipli-video-${process.pid}`), timeoutMs: 60_000, mock: config.goclaw.mock });
   const videoRoot = config.video?.dataDir ?? path.join(tmpdir(), `skipli-video-${process.pid}`);
   const clipper = createClipper({ dir: path.join(videoRoot, "uploads"), outDir: path.join(videoRoot, "videos") });
@@ -513,6 +519,25 @@ export async function createApp(config, adapter) {
       throw e instanceof ClipError ? new HttpError(400, e.message) : e;
     }
   });
+  // The team (JSON, small): before the Social catch-all below.
+  const teamRoute = (fn) => async (req, res) => {
+    if (!team) throw new HttpError(404, "Teams need accounts (ACCOUNTS=1).");
+    if (!req.user) return res.status(401).json({ error: "Please sign in again.", code: "unauthenticated" });
+    try {
+      res.json((await fn(req)) ?? { ok: true });
+    } catch (e) {
+      if (e instanceof TeamError) return res.status(e.status).json({ error: e.message, code: e.code });
+      throw e;
+    }
+  };
+  const teamJson = express.json({ limit: "16kb" });
+  api.get("/social/team", teamRoute((req) => team.list(req.user)));
+  api.post("/social/team/invite", teamJson, teamRoute((req) => team.invite(req.user, req.body, origin(req))));
+  api.post("/social/team/invites/:id/cancel", teamJson, teamRoute((req) => team.cancelInvite(req.user, req.params.id)));
+  api.post("/social/team/members/:id/role", teamJson, teamRoute((req) => team.setRole(req.user, req.params.id, req.body?.role)));
+  api.post("/social/team/members/:id/remove", teamJson, teamRoute((req) => team.remove(req.user, req.params.id)));
+  // Social reads its own request bodies (uploads up to 25 MB), so it comes before the JSON parser.
+  api.all(/^\/social\//, social.api);
   api.use(express.json({ limit: "256kb" }));
   api.use((req, res, next) => {
     if ((req.method === "POST" || req.method === "PUT") && req.headers["content-length"] !== "0" && req.headers["content-type"] && !req.is("application/json")) {
@@ -558,6 +583,18 @@ export async function createApp(config, adapter) {
     res.status(204).end();
   });
   api.post("/signup", accountRoute((req, res) => accounts.signup(req, res)));
+  // Joining a team from an emailed invite (./team.mjs): what the link is for, then name + password.
+  const inviteRoute = (fn) => async (req, res) => {
+    if (!team) throw new HttpError(404, "Chưa bật tài khoản (ACCOUNTS=1)");
+    try {
+      await fn(req, res);
+    } catch (e) {
+      if (e instanceof TeamError) return res.status(e.status).json({ error: e.message, code: e.code });
+      throw e instanceof AccountError ? new HttpError(e.status, e.message) : e;
+    }
+  };
+  api.get("/invite", inviteRoute((req, res) => res.set("Cache-Control", "no-store").json(team.lookup(String(req.query.token ?? "")))));
+  api.post("/invite/accept", inviteRoute(async (req, res) => res.status(201).json({ ok: true, user: publicUser(await team.accept(req, res)) })));
   api.post("/verify", accountRoute((req, res) => accounts.verify(req, res)));
   api.post("/verify/resend", accountRoute((req, res) => accounts.resend(req, res)));
 
@@ -577,7 +614,7 @@ export async function createApp(config, adapter) {
   }));
   api.post("/billing/confirm", accountRoute(async (req, res) => {
     const out = await billingCall(() => billing.confirm(req.user, req.body?.sessionId));
-    res.json({ paid: out.paid, added: out.added, credits: store.getUser(req.user.id).credits ?? null });
+    res.json({ paid: out.paid, added: out.added, credits: billing.creditsOf(req.user) });
   }));
   // The Stripe receipt of a top-up (opened in a new tab from the Credit page).
   api.get("/billing/receipt/:id", accountRoute(async (req, res) => {
@@ -957,7 +994,7 @@ export async function createApp(config, adapter) {
     const { type } = req.query;
     const limit = Math.min(200, Number(req.query.limit) || 50);
     const jobs = store.listJobs().filter((j) => own(req, j) && (!type || j.type === type)).slice(0, limit);
-    res.json({ jobs: jobs.map((j) => listItem(j, runner)), credits: billing.metered(req.user) ? req.user.credits : null });
+    res.json({ jobs: jobs.map((j) => listItem(j, runner)), credits: billing.creditsOf(req.user) });
   });
 
   /** Take the run's credits (customers on credits), then queue it; credits come back if queuing fails. */
@@ -966,7 +1003,7 @@ export async function createApp(config, adapter) {
     try {
       return await runner.submit({ type, ...spec, userId: userId(req), credits });
     } catch (e) {
-      if (credits) await store.updateUser(req.user.id, { credits: store.getUser(req.user.id).credits + credits });
+      await billing.giveBack(req.user, credits);
       throw e;
     }
   }
@@ -975,7 +1012,8 @@ export async function createApp(config, adapter) {
       // A combo needs, up front, what all its steps will take.
       if (type === "combo" && billing.metered(req.user)) {
         const need = comboCost(input?.recipe, billing.costOf);
-        if (req.user.credits < need) throw new BillingError(402, `Hết credit: gói này cần ${need} credit, bạn còn ${req.user.credits}. Nạp thêm ở trang Credit nhé.`);
+        const left = billing.creditsOf(req.user);
+        if (left < need) throw new BillingError(402, `Hết credit: gói này cần ${need} credit, bạn còn ${left}. Nạp thêm ở trang Credit nhé.`);
         return;
       }
       billing.check(req.user, type);
@@ -1508,8 +1546,7 @@ export async function createApp(config, adapter) {
   });
 
   api.get("/facebook", (req, res) => {
-    const pages = (req.user?.fbPages ?? []).map(({ id, name, picture }) => ({ id, name, picture }));
-    res.json({ configured: pages.length > 0 || pageConfigured(), connect: fb.enabled, pages });
+    res.json({ configured: pageConfigured(), connect: false, pages: [] });
   });
 
   // ---- "Mở khoá kết quả": phone code by SMS, then the restaurant details (server/phone.mjs) ----
@@ -1526,54 +1563,8 @@ export async function createApp(config, adapter) {
   api.post("/phone/verify", async (req, res) => res.json(await phoneCall(req, () => phone.verify(req.user.id, req.body?.code))));
   api.post("/phone/details", async (req, res) => res.json(await phoneCall(req, () => phone.details(req.user.id, req.body ?? {}, { lang: req.body?.lang === "en" ? "en" : "vi" }))));
 
-  // ---- "Kết nối Facebook": each customer's own Pages, then a post straight from a result ----
-  const fbCall = async (fn) => {
-    try {
-      return await fn();
-    } catch (e) {
-      throw e instanceof FacebookError ? new HttpError(e.status, e.message) : e;
-    }
-  };
-  // Facebook sends the browser back to the address it was sent from (registered in the Meta app).
-  const fbRedirect = (req) => `${req.headers["x-forwarded-proto"] ?? req.protocol}://${req.get("host")}/api/facebook/callback`;
-  api.get("/facebook/connect", accountRoute(async (req, res) => {
-    res.redirect(302, await fbCall(() => fb.loginUrl(req.user, fbRedirect(req))));
-  }));
-  api.get("/facebook/callback", accountRoute(async (req, res) => {
-    const back = (q) => res.redirect(302, `/account?${new URLSearchParams(q)}#facebook`);
-    if (req.query.error) return back({ fb: "error", msg: "Bạn đã huỷ hoặc chưa cho phép kết nối Facebook." });
-    try {
-      const pages = await fb.finish(req.user, { code: String(req.query.code ?? ""), state: String(req.query.state ?? ""), redirectUri: fbRedirect(req) });
-      back({ fb: "ok", n: String(pages.length) });
-    } catch (e) {
-      if (!(e instanceof FacebookError)) console.error(`facebook connect failed: ${e.message}`);
-      back({ fb: "error", msg: e instanceof FacebookError ? e.message : "Chưa kết nối được Facebook, thử lại sau ít phút." });
-    }
-  }));
-  api.delete("/facebook/pages/:id", accountRoute(async (req, res) => {
-    res.json({ left: await fb.disconnect(req.user, req.params.id) });
-  }));
-  const fbPosts = new Map(); // userId → post times (30 an hour)
-  api.post("/facebook/post", accountRoute(async (req, res) => {
-    const now = Date.now();
-    const recent = (fbPosts.get(req.user.id) ?? []).filter((t) => now - t < 3600_000);
-    if (recent.length >= 30) throw new HttpError(429, "Bạn đã đăng 30 bài trong 1 giờ qua, nghỉ một chút rồi đăng tiếp nhé.");
-    const b = req.body ?? {};
-    // A photo from this account's uploads (picked on the page), sent to Facebook as the file itself.
-    let image = null;
-    if (b.photoId) {
-      if (!video.hasUpload(String(b.photoId))) throw new HttpError(400, "Không tìm thấy ảnh đã chọn, chọn lại ảnh nhé.");
-      const ext = path.extname(String(b.photoId)).toLowerCase();
-      image = { data: await readFile(path.join(videoRoot, "uploads", String(b.photoId))), mime: ext === ".png" ? "image/png" : ext === ".webp" ? "image/webp" : "image/jpeg" };
-    }
-    const job = b.jobId ? await store.getJob(String(b.jobId)) : null;
-    if (b.jobId && (!job || !own(req, job))) throw new HttpError(404, "Không tìm thấy kết quả này");
-    const out = await fbCall(() => fb.post(req.user, { pageId: b.pageId, message: b.message, image, at: b.at }));
-    fbPosts.set(req.user.id, [...recent, now]);
-    // The result remembers where it went, for the link on its page.
-    if (job) await store.updateJob(job.id, { fbPosts: [...(job.fbPosts ?? []), { pageId: String(b.pageId), pageName: out.pageName, postId: out.id, url: out.url, scheduled: out.scheduled, at: new Date().toISOString() }].slice(-20) });
-    res.status(201).json(out);
-  }));
+  // Each customer's own Facebook Pages are connected in Skipli Social Media → Channels (server/social): the old
+  // "Kết nối Facebook" here is gone, and Pages connected with it move there on the owner's next visit (fb.pageTokens).
 
   /** Post a calendar slot to the Facebook Page (now, or scheduled on Facebook for its time). */
   api.post("/schedule/:id/publish", async (req, res) => {
@@ -1581,11 +1572,8 @@ export async function createApp(config, adapter) {
     if (!slot || !own(req, slot)) throw new HttpError(404, "Không tìm thấy bài trong lịch");
     if (slot.fbPostId) throw new HttpError(409, "Bài này đã được gửi lên Facebook");
     try {
-      // The customer's own connected Page first (the one picked, else the first); the server-wide Page otherwise.
-      const mine = req.user?.fbPages ?? [];
-      const out = mine.length
-        ? await fbCall(() => fb.post(req.user, { pageId: req.body?.pageId ?? mine[0].id, message: slot.body || slot.title, at: slot.at }))
-        : await publishToPage({ message: [slot.body || slot.title].join(""), at: slot.at });
+      // The server-wide Page (FB_PAGE_ID, FB_PAGE_TOKEN). Customers post to their own channels from Skipli Social Media.
+      const out = await publishToPage({ message: [slot.body || slot.title].join(""), at: slot.at });
       res.json({ slot: await store.updateSlot(slot.id, { status: out.scheduled ? "scheduled" : "posted", fbPostId: out.id }), ...out });
     } catch (e) {
       throw new HttpError(pageConfigured() ? 502 : 400, e.message);
@@ -1650,6 +1638,8 @@ export async function createApp(config, adapter) {
     }
     next();
   });
+  // Social's uploaded photos and videos are public (Facebook fetches them when it posts): before the login check.
+  app.get("/media/social/:restaurant/:file", social.media);
   app.use(gate.middleware);
   /** A file of a shared result: its own, or one it shows from another run (a restyle keeps the first run's photos). */
   const sharedMedia = (req, jobId, file) => (req.sharedJobs ?? []).some((j) => j.id === jobId || JSON.stringify(j).includes(file));
@@ -1715,5 +1705,5 @@ export async function createApp(config, adapter) {
     });
   }
 
-  return { app, store, runner, goclaw, errors };
+  return { app, store, runner, goclaw, errors, social };
 }

@@ -1,7 +1,7 @@
 import type {
-  AccessInvite,
-  AccessLink,
   Role,
+  TeamInvite,
+  TeamState,
   AccountInsights,
   AppNotification,
   Campaign,
@@ -60,19 +60,18 @@ export interface SocialApi {
     remove(): Promise<void>
   }
 
-  /** Team access by link + PIN (owners and managers manage it). */
-  access: {
-    list(): Promise<AccessLink[]>
-    /** Adds a team member and makes their link + PIN. Only owners can add managers. */
-    create(input: { name: string; role: Exclude<Role, 'owner'> }): Promise<{ user: User; link: AccessLink }>
-    /** New link + PIN for an existing member (the old link stops working). */
-    renew(userId: ID): Promise<AccessLink>
-    /** The link stops working. The member stays in history (posts, approvals). */
-    revoke(userId: ID): Promise<void>
-    /** Public: who the link is for, without the PIN. */
-    lookup(code: string): Promise<AccessInvite>
-    /** Public: signs in with link + PIN. */
-    redeem(code: string, pin: string): Promise<Session>
+  /**
+   * The team: owners invite people by email; each person signs in with their own account and works in this
+   * restaurant. Owners manage everyone; managers invite and remove staff.
+   */
+  team: {
+    list(): Promise<TeamState>
+    /** Emails an invite (or, without email on the server, returns the link to send yourself). */
+    invite(input: { email: string; role: Exclude<Role, 'owner'> }): Promise<{ invite: TeamInvite; link: string | null }>
+    cancelInvite(inviteId: ID): Promise<void>
+    setRole(userId: ID, role: Exclude<Role, 'owner'>): Promise<void>
+    /** They lose access to this restaurant. Their posts stay in history. */
+    remove(userId: ID): Promise<void>
   }
 
   accounts: {
@@ -166,7 +165,9 @@ export interface SocialApi {
 
 /** Thrown by any implementation for a user-facing failure. */
 export class ApiError extends Error {
-  constructor(message: string, readonly code: string = 'error') {
+  readonly code: string
+  constructor(message: string, code = 'error') {
     super(message)
+    this.code = code
   }
 }

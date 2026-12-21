@@ -169,6 +169,9 @@ function Composer({ accounts }: { accounts: SocialAccount[] }) {
       d.date = date
       if (date === format(now(), 'yyyy-MM-dd')) d.time = format(nextSlot(), 'HH:mm')
       else d.time = '11:00'
+      // "Tạo bài đăng" from a Skipli Content calendar slot passes its time too.
+      const time = params.get('time')
+      if (time && /^\d{2}:\d{2}$/.test(time)) d.time = time
     }
     d.campaignId = params.get('campaign') ?? ''
     // The assistant chat can hand over a caption it wrote.

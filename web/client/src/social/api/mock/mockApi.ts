@@ -3,7 +3,8 @@ import { host, SEED_OWNER_ID } from '@social/lib/host'
 import { addDays, differenceInCalendarDays, format, parseISO, startOfDay } from 'date-fns'
 import { ApiError, type SocialApi } from '../client'
 import type {
-  AccessLink,
+  Role,
+  TeamInvite,
   ConnectCandidate,
   ActivityEvent,
   AppNotification,
@@ -38,11 +39,6 @@ const STORAGE_KEY = 'skipli-social:db'
 
 const uid = (prefix: string) => `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`
 const nowIso = () => new Date().toISOString()
-const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'
-const randomCode = (n: number) => Array.from(crypto.getRandomValues(new Uint32Array(n)), (x) => ALPHABET[x % ALPHABET.length]).join('')
-const randomPin = () => String(crypto.getRandomValues(new Uint32Array(1))[0] % 100000).padStart(5, '0')
-/** Wrong-PIN attempts per link (memory only, shared by all instances): 5 tries, then a 10-minute pause. */
-const pinFailures = new Map<string, { count: number; until: number }>()
 const clone = <T,>(v: T): T => structuredClone(v)
 const wait = (ms = 140 + Math.random() * 160) => new Promise((r) => setTimeout(r, ms))
 
@@ -84,11 +80,13 @@ export class MockSocialApi implements SocialApi {
     return list.map((c) => ({ ...c, connected: this.db.accounts.some((a) => a.platform === platform && a.handle === c.handle) }))
   }
 
-  constructor(
-    private readonly store: DbStore = localStore,
-    /** Fake network delay; off on the server. */
-    private readonly latency = true,
-  ) {
+  private readonly store: DbStore
+  /** Fake network delay; off on the server. */
+  private readonly latency: boolean
+
+  constructor(store: DbStore = localStore, latency = true) {
+    this.store = store
+    this.latency = latency
     this.db = this.load()
   }
 
@@ -127,7 +125,7 @@ export class MockSocialApi implements SocialApi {
 
   /** Server: act as the signed-in member for this request. */
   actAs(userId: ID) {
-    if (!this.db.users.some((u) => u.id === userId)) throw new ApiError('Your access was removed. Ask the owner for a new link.', 'unauthenticated')
+    if (!this.db.users.some((u) => u.id === userId)) throw new ApiError('You’re no longer on this team. Ask the owner to invite you again.', 'unauthenticated')
     this.db.currentUserId = userId
   }
 
@@ -136,22 +134,6 @@ export class MockSocialApi implements SocialApi {
     const due = this.processQueue()
     if (due) this.persist()
     return due
-  }
-
-  /** Server: the access link a session was made from, if it still works. */
-  activeLink(linkId: ID) {
-    return this.db.accessLinks.find((l) => l.id === linkId) ?? null
-  }
-
-  linkIdFor(code: string) {
-    return this.db.accessLinks.find((l) => l.code === code)?.id ?? null
-  }
-
-  /** Server: a member's link (bootstrap makes the owner's first one). */
-  makeLinkFor(userId: ID) {
-    const link = this.newLink(userId)
-    this.persist()
-    return clone(link)
   }
 
   /** Reset demo data (exposed on window for convenience). */
@@ -415,13 +397,6 @@ export class MockSocialApi implements SocialApi {
     return u
   }
 
-  /** One active link per member: a new one replaces the old. */
-  private newLink(userId: ID): AccessLink {
-    const link: AccessLink = { id: uid('al'), userId, code: randomCode(20), pin: randomPin(), createdBy: this.me.id, createdAt: nowIso(), lastUsedAt: null }
-    this.db.accessLinks = [...this.db.accessLinks.filter((l) => l.userId !== userId), link]
-    return link
-  }
-
   /** Saves a file that was already read (browser) or stored (server: Firebase Storage). */
   addMedia(asset: Pick<MediaAsset, 'name' | 'url' | 'type' | 'width' | 'height' | 'sizeBytes'>, folderId: ID | null) {
     return this.run(() => {
@@ -438,58 +413,77 @@ export class MockSocialApi implements SocialApi {
   }
 
   // ── API ────────────────────────────────────────────────────────────────
-  access: SocialApi['access'] = {
+  /** Offline demo of email invites: the invite is listed but no email goes out (the server sends real ones). */
+  team: SocialApi['team'] = {
     list: () =>
       this.run(() => {
         this.requireManager()
-        return this.db.accessLinks
+        const emails = this.db.memberEmails ?? {}
+        return {
+          members: this.db.users.map((u) => ({ ...this.hosted(u), email: emails[u.id] ?? null })),
+          invites: (this.db.teamInvites ?? []).filter((i) => i.expiresAt > nowIso()),
+          emailEnabled: true,
+        }
       }),
-    create: ({ name, role }) =>
+    invite: ({ email, role }) =>
       this.run(() => {
         this.requireManager()
-        const clean = name.trim().replace(/\s+/g, ' ')
-        if (!clean) throw new ApiError('Enter their name.', 'invalid')
+        const clean = email.trim().toLowerCase()
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) throw new ApiError('Enter a valid email address.', 'invalid')
+        if (role !== 'manager' && role !== 'staff') throw new ApiError('Pick a role.', 'invalid')
         if (role === 'manager' && this.me.role !== 'owner') throw new ApiError('Only the owner can add managers.', 'forbidden')
-        if (this.db.users.some((u) => u.name.toLowerCase() === clean.toLowerCase()))
-          throw new ApiError(`${clean} is already on the team. Use “New link” on their row instead.`, 'conflict')
-        const user: User = { id: uid('u'), name: clean, role, avatarHue: this.db.users.length % 6 }
-        this.db.users.push(user)
-        return { user, link: this.newLink(user.id) }
+        if (Object.values(this.db.memberEmails ?? {}).includes(clean)) throw new ApiError('This person is already on the team.', 'conflict')
+        const invite: TeamInvite = { id: uid('inv'), email: clean, role, invitedBy: this.me.name, createdAt: nowIso(), expiresAt: new Date(Date.now() + 7 * 86_400_000).toISOString() }
+        this.db.teamInvites = [...(this.db.teamInvites ?? []).filter((i) => i.email !== clean), invite]
+        return { invite, link: null }
       }, true),
-    renew: (userId) => this.run(() => this.newLink(this.member(userId).id), true),
-    revoke: (userId) =>
+    cancelInvite: (inviteId) =>
+      this.run(() => {
+        this.requireManager()
+        const inv = (this.db.teamInvites ?? []).find((i) => i.id === inviteId)
+        if (inv?.role === 'manager' && this.me.role !== 'owner') throw new ApiError('Only the owner can cancel a manager’s invite.', 'forbidden')
+        this.db.teamInvites = (this.db.teamInvites ?? []).filter((i) => i.id !== inviteId)
+      }, true),
+    setRole: (userId, role) =>
+      this.run(() => {
+        const u = this.member(userId)
+        if (role !== 'manager' && role !== 'staff') throw new ApiError('Pick a role.', 'invalid')
+        if (role === 'manager' && this.me.role !== 'owner') throw new ApiError('Only the owner can make someone a manager.', 'forbidden')
+        u.role = role
+      }, true),
+    remove: (userId) =>
       this.run(() => {
         this.member(userId)
-        this.db.accessLinks = this.db.accessLinks.filter((l) => l.userId !== userId)
-      }, true),
-    lookup: (code) =>
-      this.run(() => {
-        const { user } = this.linkFor(code)
-        return { restaurantName: this.db.restaurant.name, userName: user.name, role: user.role }
-      }),
-    redeem: (code, pin) =>
-      this.run(() => {
-        const { link, user } = this.linkFor(code)
-        const f = pinFailures.get(code)
-        if (f && f.until > Date.now()) throw new ApiError('Too many wrong PINs. Try again in 10 minutes or ask the owner for a new one.', 'locked')
-        if (pin.trim() !== link.pin) {
-          // A finished pause starts the count again.
-          const count = (f && !f.until ? f.count : 0) + 1
-          pinFailures.set(code, count >= 5 ? { count: 0, until: Date.now() + 10 * 60_000 } : { count, until: 0 })
-          throw new ApiError(count >= 5 ? 'Too many wrong PINs. Try again in 10 minutes or ask the owner for a new one.' : `That PIN isn’t right. ${5 - count} ${5 - count === 1 ? 'try' : 'tries'} left.`, 'wrong_pin')
-        }
-        pinFailures.delete(code)
-        link.lastUsedAt = nowIso()
-        this.db.currentUserId = user.id
-        return { user, restaurant: this.db.restaurant }
+        this.dropMember(userId)
       }, true),
   }
 
-  private linkFor(code: string) {
-    const link = this.db.accessLinks.find((l) => l.code === code)
-    const user = link && this.db.users.find((u) => u.id === link.userId)
-    if (!link || !user) throw new ApiError('This access link is no longer active. Ask the owner for a new one.', 'not_found')
-    return { link, user }
+  /**
+   * Server only (server/social/host.mjs): the team as the app's accounts say. Adds or updates a member
+   * (never the owner). Returns false when nothing changed, so the caller can skip saving.
+   */
+  syncMember(member: { id: ID; name: string; role: Exclude<Role, 'owner'>; avatarHue?: number }): Promise<boolean> {
+    return this.run(() => {
+      const u = this.db.users.find((x) => x.id === member.id)
+      if (u?.role === 'owner') return false
+      if (u && u.name === member.name && u.role === member.role) return false
+      if (u) Object.assign(u, { name: member.name, role: member.role })
+      else this.db.users.push({ id: member.id, name: member.name, role: member.role, avatarHue: member.avatarHue ?? this.db.users.length % 6 })
+      return true
+    }, true)
+  }
+
+  /** Server only: someone left the team (their posts stay, with their name gone from the team list). */
+  removeMember(id: ID): Promise<void> {
+    return this.run(() => this.dropMember(id), true)
+  }
+
+  private dropMember(id: ID) {
+    if (this.db.users.find((u) => u.id === id)?.role === 'owner') return
+    this.db.users = this.db.users.filter((u) => u.id !== id)
+    this.db.accessLinks = this.db.accessLinks.filter((l) => l.userId !== id)
+    this.db.settings.reviewerIds = this.db.settings.reviewerIds.filter((r) => r !== id)
+    if (this.db.memberEmails) delete this.db.memberEmails[id]
   }
 
   /** Virral dashboard: show the dashboard's business and owner instead of the seed's (see lib/host.ts). */

@@ -14,7 +14,9 @@ import { loginPath, useAuth } from "./AuthGate.tsx";
 import CommandPalette, { fold } from "./CommandPalette.tsx";
 import Footer from "./Footer.tsx";
 import ConfirmDialog from "./ConfirmDialog.tsx";
-import { Bell, SearchButton, ThemeButton, useTheme, LangButton } from "./NavExtras.tsx";
+import { useTheme } from "./NavExtras.tsx";
+import { VirralLinks, VirralMobileMenu } from "./VirralNav.tsx";
+import { CONTENT } from "../lib/routes.js";
 
 const GROUPS = CATEGORIES.map((c) => ({ ...c, items: c.skills.map(skillById).filter((s) => s !== undefined) }));
 
@@ -37,6 +39,15 @@ const I = {
   bolt: "M13 3L5 14h6l-1 7 8-11h-6z",
   chart: "M4 20V11M10 20V5M16 20v-6M3 20h18",
 };
+
+/** Virral mark: a megaphone on coral (same as the shared landing site). */
+const VirralLogo = () => (
+  <svg className="brand-logo virral-logo" viewBox="0 0 32 32" aria-hidden="true">
+    <rect width="32" height="32" rx="9" fill="#e25d33" />
+    <path d="M9 13.5v5h3l6 4v-13l-6 4H9z" fill="#fff8f2" />
+    <path d="M21 12.5a5 5 0 0 1 0 7" stroke="#fff8f2" strokeWidth="2" fill="none" strokeLinecap="round" />
+  </svg>
+);
 
 /** Typing in a field: global single-key shortcuts must not fire. */
 const typing = (e: KeyboardEvent) => e.target instanceof HTMLElement && (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable);
@@ -161,15 +172,19 @@ export default function Layout() {
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const [needCredits, setNeedCredits] = useState<any>(null); // the 402 message, while the top-up question is open
-  const [menu, setMenu] = useState(false);
+  const [menu, setMenu] = useState(false); // the full tools menu (45 tools, search)
+  const [mobile, setMobile] = useState(false); // the burger panel: the Virral links on small screens
   const [palette, setPalette] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const { dark, toggle } = useTheme();
+  const { toggle } = useTheme();
   const barRef = useRef<any>(null);
   const closePalette = useCallback(() => setPalette(false), []);
   useParallax();
 
-  useEffect(() => setMenu(false), [pathname, search]);
+  useEffect(() => {
+    setMenu(false);
+    setMobile(false);
+  }, [pathname, search]);
   // The home page's "Tìm công cụ" box opens the tools menu.
   useEffect(() => {
     const open = () => {
@@ -215,61 +230,58 @@ export default function Layout() {
   useFreshBundle(pathname);
 
   useEffect(() => {
-    if (!menu) return;
-    const onKey = (e: { key: string; }) => e.key === "Escape" && setMenu(false);
-    const onDown = (e: { target: any; }) => barRef.current && !barRef.current.contains(e.target) && setMenu(false);
+    if (!menu && !mobile) return;
+    const close = () => {
+      setMenu(false);
+      setMobile(false);
+    };
+    const onKey = (e: { key: string; }) => e.key === "Escape" && close();
+    const onDown = (e: { target: any; }) => barRef.current && !barRef.current.contains(e.target) && close();
     window.addEventListener("keydown", onKey);
     window.addEventListener("pointerdown", onDown);
     return () => {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("pointerdown", onDown);
     };
-  }, [menu]);
+  }, [menu, mobile]);
 
   return (
     <div className={guest ? "app" : "app has-tabbar"}>
       <Backdrop />
       <header ref={barRef} className={["topbar", scrolled && "is-scrolled", menu && "menu-open", !guest && "is-signed", credits !== null && "has-credits"].filter(Boolean).join(" ")}>
-        <Link className="brand" to="/" onClick={() => pathname === "/" && window.scrollTo({ top: 0, behavior: "smooth" })}>
-          <img className="brand-logo" src="/logo.jpg" alt="" width="32" height="32" />
-          <span>
-            Skipli <em>Social Media</em>
-          </span>
+        {/* The shared Virral landing navbar (same on every Virral landing page). */}
+        <Link className="brand" to="/" translate="no" onClick={() => pathname === "/" && window.scrollTo({ top: 0, behavior: "smooth" })}>
+          <VirralLogo />
+          <span>Virral</span>
         </Link>
-        <nav className="topnav" aria-label="Điều hướng">
-          <button type="button" className={menu ? "nav-tools open" : "nav-tools"} aria-expanded={menu} aria-controls="tool-menu" onClick={() => setMenu((v) => !v)}>
-            Công cụ
-            <span className="nav-caret" aria-hidden="true" />
-          </button>
-          <NavLink to="/dashboard">Tổng quan</NavLink>
-          {!guest && <NavLink to="/history">Lịch sử</NavLink>}
-          {!guest && <NavLink to="/competitors">Đối thủ</NavLink>}
-        </nav>
-        <div className="topbar-right">
-          {running > 0 && (
-            <Link className="running-pill" to="/history">
-              <span className="pulse" aria-hidden="true" />
-              {running} đang chạy
-            </Link>
+        <VirralLinks />
+        <div className="topbar-right" translate="no">
+          {guest ? (
+            <>
+              <Link className="nav-signin" to={loginPath(pathname)}>Sign in</Link>
+              <Link className="nav-join" to="/login?signup=1">Create free account</Link>
+            </>
+          ) : (
+            <>
+              <Link className="nav-join" to={CONTENT}>Open dashboard</Link>
+              <UserMenu />
+            </>
           )}
-          <div className="nav-icons">
-            {!guest && <SearchButton onOpen={() => setPalette(true)} />}
-            {!guest && <Bell />}
-            <ThemeButton dark={dark} onToggle={toggle} />
-            <LangButton />
-          </div>
-          {credits !== null && (
-            <Link className={credits < 3 ? "credit-chip is-low" : "credit-chip"} to="/billing" title="Credit còn lại, bấm để nạp thêm">
-              <Icon d={I.bolt} />
-              <b>{credits}</b>
-              <span>credit</span>
-            </Link>
-          )}
-          {guest ? <Link className="btn small nav-login" to={loginPath(pathname)}>Đăng nhập</Link> : <UserMenu />}
-          <button type="button" className="nav-burger" aria-label={menu ? "Đóng menu" : "Mở menu"} aria-expanded={menu} aria-controls="tool-menu" onClick={() => setMenu((v) => !v)}>
-            <Icon d={menu ? I.close : I.menu} />
+          <button type="button" className="nav-burger" aria-label={mobile ? "Close menu" : "Open menu"} aria-expanded={mobile} aria-controls="virral-menu" onClick={() => { setMenu(false); setMobile((v) => !v); }}>
+            <Icon d={mobile ? I.close : I.menu} />
           </button>
         </div>
+        {mobile && (
+          <VirralMobileMenu
+            onClose={() => setMobile(false)}
+            actions={guest ? (
+              <>
+                <Link className="nav-signin" to={loginPath(pathname)}>Sign in</Link>
+                <Link className="nav-join" to="/login?signup=1">Create free account</Link>
+              </>
+            ) : <Link className="nav-join" to={CONTENT}>Open dashboard</Link>}
+          />
+        )}
         {menu && (
           <div className="mega" id="tool-menu">
             <ToolMenu onPick={() => setMenu(false)} />

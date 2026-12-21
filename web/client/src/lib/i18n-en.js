@@ -1,6 +1,22 @@
 // Generated from the Vietnamese strings in client/src (scratchpad extract + Groq translation). See lib/i18n.js.
 // Edit by hand to fix a translation; regenerate to pick up new strings.
 export const EN = {
+"Công cụ AI Social Media": "AI Social Media tools",
+"Công cụ cho mạng xã hội": "Social media tools",
+"chạy bằng AI": "built with AI",
+"Nghiên cứu đối thủ, tạo nội dung, đăng bài và chăm khách, tất cả ở một chỗ.": "Competitor research, content, posting and customer care, all in one place.",
+"Xoá tìm kiếm": "Clear search",
+"Danh mục": "Category",
+"Phân tích kênh": "Channel analysis",
+"Review & Google": "Reviews & Google",
+"Xu hướng & dịp lễ": "Trends & holidays",
+"Viết bài": "Writing",
+"Video & livestream": "Video & livestream",
+"Ảnh & thiết kế": "Images & design",
+"Menu & bán hàng": "Menu & sales",
+"Chăm khách": "Customer care",
+"Lịch & thư viện": "Calendar & library",
+"Không có công cụ nào khớp.": "No tools match.",
 "theo dõi mỗi tuần": "followed weekly",
 "\". Kiểm tra các cột dưới đây, sai thì chọn lại.": "\". Check the columns below, re‑select if wrong.",
 "# Món chính\nPhở bò tái - 65.000đ - Nước dùng hầm xương 12 tiếng, bánh phở tươi *\nPhở gà ta - 60.000đ\nBún bò Huế - 65.000đ - Cay nhẹ, có chả cua\n\n# Món thêm\nQuẩy - 10.000đ\nTrứng chần - 8.000đ\n\n# Đồ uống\nTrà đá - 5.000đ\nCà phê sữa đá - 25.000đ": "# Main dishes\nPhở bò tái - 65,000đ - 12‑hour bone broth, fresh rice noodles *\nPhở gà ta - 60,000đ\nBún bò Huế - 65,000đ - Lightly spicy, with crab cake\n\n# Add‑ons\nQuẩy - 10,000đ\nSteamed egg - 8,000đ\n\n# Drinks\nIced tea - 5,000đ\nIced coffee with milk - 25,000đ",
@@ -2820,9 +2836,36 @@ export const EN = {
 "Đọc caption, bấm vào nguồn, bỏ bài không muốn đăng.": "Read the captions, open the sources, remove posts you don't want.",
 "Ảnh 1080×1350 có tiêu đề và ghi công ảnh": "1080×1350 image with headline and photo credit",
 "Ảnh giấy phép tự do": "Free-license photos",
-"Ảnh lấy từ Wikimedia Commons (giấy phép tự do, ghi tác giả), không dùng ảnh của báo, không dùng ảnh AI. Ảnh chung chung được ghi \"Illustrative\".": "Photos come from Wikimedia Commons (free license, author credited), never the outlet's photos and never AI images. Generic photos are labelled \"Illustrative\"."
+"Ảnh lấy từ Wikimedia Commons (giấy phép tự do, ghi tác giả), không dùng ảnh của báo, không dùng ảnh AI. Ảnh chung chung được ghi \"Illustrative\".": "Photos come from Wikimedia Commons (free license, author credited), never the outlet's photos and never AI images. Generic photos are labelled \"Illustrative\".",
+"Chỉ chủ quán nạp credit. Bạn dùng chung ví credit của chủ quán.": "Only the owner can top up. You share the owner's credits.",
+"Lời mời này không còn dùng được. Nhờ chủ quán gửi lời mời mới.": "This invite no longer works. Ask the owner to send a new one.",
+"Lời mời đã hết hạn (7 ngày). Nhờ chủ quán gửi lời mời mới.": "This invite has expired (7 days). Ask the owner to send a new one.",
+"Email này đã có tài khoản. Đăng nhập bằng tài khoản đó, hoặc nhờ chủ quán mời email khác.": "This email already has an account. Sign in with it, or ask the owner to invite another email.",
+"Tham gia nhóm": "Join the team",
+"Nhập tên của bạn": "Enter your name",
+"Lời mời vào nhóm": "Team invite",
+"Đang mở lời mời…": "Opening the invite…",
+"Tới trang đăng nhập": "Go to sign in",
+"nhóm": "the team",
+"quản lý": "manager",
+"nhân viên": "staff",
+"Mật khẩu (ít nhất 8 ký tự)": "Password (at least 8 characters)",
+"Đang vào nhóm…": "Joining…",
+"Vào nhóm": "Join the team",
+"Bằng việc vào nhóm, bạn đồng ý với": "By joining, you agree to the",
+"Đã hiểu": "Got it",
+"Tạo bài đăng": "Create post",
+"Mở trình soạn bài, chọn kênh đã kết nối và giờ đăng": "Open the composer, pick connected channels and a time",
+"Muốn đăng thật thì mở bài trong lịch và bấm Tạo bài đăng: bài mở trong Skipli Social Media, chọn kênh đã kết nối (Facebook…) và giờ đăng ở đó. Chưa kết nối kênh thì sao chép bài, tự đăng rồi bấm Đã đăng.": "To publish for real, open the post in the calendar and press Create post: it opens in Skipli Social Media, where you pick connected channels (Facebook…) and the time. No channel connected yet? Copy the post, publish it yourself, then tick Posted.",
+"Kênh mạng xã hội": "Social channels",
+"Facebook, Instagram, Google và các kênh khác giờ kết nối ở một chỗ: trang Kênh của Skipli Social Media. Fanpage bạn đã kết nối ở đây trước kia được chuyển sang đó tự động. Ở mọi kết quả viết bài, bấm Tạo bài đăng để chọn kênh và giờ đăng.": "Facebook, Instagram, Google and other channels now connect in one place: the Channels page of Skipli Social Media. Pages you connected here before moved there automatically. From any writing result, press Create post to pick channels and a time.",
+"Mở trang Kênh": "Open Channels",
 };
 export const EN_PATTERNS = [
+[
+"${count} kết quả",
+"${count} results"
+],
 [
 " và nhận ${trial} credit dùng thử",
 " and get ${trial} trial credits"
@@ -3238,5 +3281,25 @@ export const EN_PATTERNS = [
 [
 "${kept.length} bài sẵn sàng",
 "${kept.length} posts ready"
+],
+[
+"Hết credit: lượt này cần ${cost} credit, ví của chủ quán còn ${left}. Nhờ chủ quán nạp thêm nhé.",
+"Out of credits: this needs ${cost} credits and the owner's balance has ${left}. Ask the owner to top up."
+],
+[
+"Hết credit: lượt này cần ${cost} credit, bạn còn ${left}. Nạp thêm ở trang Credit nhé.",
+"Out of credits: this needs ${cost} credits and you have ${left}. Top up on the Credits page."
+],
+[
+"Tham gia ${info.restaurant}",
+"Join ${info.restaurant}"
+],
+[
+"${info.invitedBy} mời bạn làm quản lý trên Skipli Social Media. Đặt mật khẩu để vào nhóm. Công cụ AI bạn dùng sẽ trừ vào credit của chủ quán.",
+"${info.invitedBy} invited you as a manager on Skipli Social Media. Set a password to join. AI tools you use spend the owner's credits."
+],
+[
+"${info.invitedBy} mời bạn làm nhân viên trên Skipli Social Media. Đặt mật khẩu để vào nhóm. Công cụ AI bạn dùng sẽ trừ vào credit của chủ quán.",
+"${info.invitedBy} invited you as staff on Skipli Social Media. Set a password to join. AI tools you use spend the owner's credits."
 ]
 ];

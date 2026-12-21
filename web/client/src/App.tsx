@@ -15,6 +15,7 @@ import { TEXT_SKILLS } from "./lib/textSkills.ts";
 
 // Every page but the home page loads on first visit (smaller first download); Layout shows a placeholder meanwhile.
 const SamplePage = lazy(() => import("./pages/SamplePage.tsx"));
+const ToolsCatalogPage = lazy(() => import("./pages/ToolsCatalogPage.tsx"));
 const AdminPage = lazy(() => import("./pages/AdminPage.tsx"));
 const AccountPage = lazy(() => import("./pages/AccountPage.tsx"));
 const BillingPage = lazy(() => import("./pages/BillingPage.tsx"));
@@ -79,8 +80,8 @@ const AccountInsightsPage = named(() => import("./social/features/insights/Accou
 const ChannelsPage = named(() => import("./social/features/channels/ChannelsPage.tsx"), "ChannelsPage");
 const ConnectChannelPage = named(() => import("./social/features/channels/ConnectChannelPage.tsx"), "ConnectChannelPage");
 const SocialSettingsPage = named(() => import("./social/features/settings/SettingsPage.tsx"), "SettingsPage");
-const GiveAccessPage = named(() => import("./social/features/team/GiveAccessPage.tsx"), "GiveAccessPage");
-const MemberAccessPage = named(() => import("./social/features/team/MemberAccessPage.tsx"), "MemberAccessPage");
+const InvitePage = named(() => import("./social/features/team/InvitePage.tsx"), "InvitePage");
+const MemberPage = named(() => import("./social/features/team/MemberPage.tsx"), "MemberPage");
 
 /** Remount the writer when its query (?ref, ?template) changes so the form re-prefills. */
 function WriteRoute() {
@@ -206,8 +207,8 @@ function AppRoutes() {
                   <Route path="insights/:accountId" element={<AccountInsightsPage />} />
                   <Route path="channels" element={<ChannelsPage />} />
                   <Route path="channels/connect" element={<ConnectChannelPage />} />
-                  <Route path="settings/team/new" element={<GiveAccessPage />} />
-                  <Route path="settings/team/:userId" element={<MemberAccessPage />} />
+                  <Route path="settings/team/new" element={<InvitePage />} />
+                  <Route path="settings/team/:userId" element={<MemberPage />} />
                   <Route path="settings/:section" element={<SocialSettingsPage />} />
                 </Route>
                 <Route path="tools" element={<ToolsPage />} />
@@ -237,6 +238,8 @@ function AppRoutes() {
             <Route element={<Layout />}>
               <Route index element={<Landing />} />
               <Route path="samples/:type" element={<SamplePage />} />
+              {/* Every tool in one catalog: the navbar's "All 45 tools" (AI Social Media dropdown). */}
+              <Route path="ai-social-media/tools" element={<ToolsCatalogPage />} />
               <Route path="login" element={<LoginPage />} />
               <Route path="terms" element={<LegalPage kind="terms" />} />
               <Route path="privacy" element={<LegalPage kind="privacy" />} />

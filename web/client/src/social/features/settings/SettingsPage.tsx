@@ -4,6 +4,7 @@ import { NavLink, Navigate, useParams } from 'react-router-dom'
 import { Bot, Braces, CheckCircle2, CreditCard, FileText, Info, KeyRound, Loader2, LockKeyhole, Pencil, Plus, Trash2, UserCheck, Users } from 'lucide-react'
 import { TeamSection } from '@social/features/team/TeamSection'
 import { SignInSection } from '@social/features/team/SignInSection'
+import { API_MODE } from '@social/api'
 import { loginAvailable, useSession, useSettings, useUpdateSettings, useUsers } from '@social/api/hooks'
 import type { PageKind, Placeholder, Settings } from '@social/api/types'
 import { Button } from '@social/components/ui/Button'
@@ -22,7 +23,7 @@ const SECTIONS = [
   { id: 'defaults', label: 'Post defaults', icon: FileText, description: 'Hashtags, signature, approvals' },
   { id: 'placeholders', label: 'Placeholders', icon: Braces, description: 'Auto-filled details' },
   { id: 'reviewers', label: 'Approval reviewers', icon: UserCheck, description: 'Who approves posts' },
-  { id: 'team', label: 'Team & access', icon: Users, description: 'Give staff a link and PIN' },
+  { id: 'team', label: 'Team', icon: Users, description: 'Invite people by email' },
   { id: 'sign-in', label: 'Your sign-in', icon: KeyRound, description: 'Email and password' },
   // Skipli dashboard: the Skipli Content account page (password, usage, credits) lives at /social/settings/account.
   { id: 'account', label: 'Account & credits', icon: CreditCard, description: 'Password, usage and credits' },
@@ -34,7 +35,7 @@ export function SettingsPage() {
   const { data: session } = useSession()
   const update = useUpdateSettings()
   const toast = useToast()
-  // Email sign-in: real backend only, owners and managers.
+  // Email sign-in: the offline demo only (the app has its own sign-in). The team shows in both: email invites.
   const sections = SECTIONS.filter((s) => s.id !== 'sign-in' || (loginAvailable && session?.user.role !== 'staff'))
   if (!sections.some((s) => s.id === section)) return <Navigate to="/aisocialmedia/settings/ai" replace />
 
@@ -404,13 +405,13 @@ function ReviewersSection({ settings, save }: SectionProps) {
           )
         })}
       </div>
-      <p className="text-xs text-ink-subtle">
+      {API_MODE === 'mock' && <p className="text-xs text-ink-subtle">
         Add people in{' '}
         <NavLink to="/aisocialmedia/settings/team" className="font-medium text-brand-700 hover:underline">
           Team & access
         </NavLink>
         .
-      </p>
+      </p>}
     </Panel>
   )
 }

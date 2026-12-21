@@ -89,7 +89,7 @@ test("admin 2-step login: turn on, sign in with the app code or a backup code on
 
     const setup = await admin.req("POST", "/api/me/mfa/setup");
     assert.equal(setup.status, 200);
-    assert.match(setup.body.uri, /^otpauth:\/\/totp\/Skipli%20Content%3Aboss%40shop\.vn\?secret=/);
+    assert.match(setup.body.uri, /^otpauth:\/\/totp\/Skipli%20Social%20Media%3Aboss%40shop\.vn\?secret=/);
     const step = Math.floor(Date.now() / 30_000);
     assert.equal((await admin.req("POST", "/api/me/mfa/enable", { password: "wrong-pass", code: totpCode(setup.body.secret, step) })).status, 400);
     assert.equal((await admin.req("POST", "/api/me/mfa/enable", { password: "admin-pass-1", code: "000000" })).status, 400);

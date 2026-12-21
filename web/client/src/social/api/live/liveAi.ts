@@ -8,11 +8,14 @@ import { runAgentTool } from './agentTools'
 const MAX_STEPS = 6
 
 /**
- * Real AI through the server routes (/api/ai/*). Data still comes from `data`
+ * Real AI through the server routes (/api/social/ai/*). Data still comes from `data`
  * (the mock today), and agent tools run here in the browser against it.
  */
 export class LiveAi implements Pick<SocialApi, 'ai'> {
-  constructor(private readonly data: SocialApi) {}
+  private readonly data: SocialApi
+  constructor(data: SocialApi) {
+    this.data = data
+  }
 
   ai: SocialApi['ai'] = {
     generateCaptions: async (request) => {
@@ -76,12 +79,14 @@ export class LiveAi implements Pick<SocialApi, 'ai'> {
 async function call<T>(action: string, body: unknown): Promise<T> {
   let res: Response
   try {
-    res = await fetch(`${import.meta.env.BASE_URL}api/ai/${action}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+    res = await fetch(`${import.meta.env.BASE_URL}api/social/ai/${action}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
   } catch {
     throw new ApiError('Can’t reach Skipli AI. Check your connection and try again.', 'ai_offline')
   }
   const data = await res.json().catch(() => ({}))
-  if (!res.ok) throw new ApiError(data.error ?? 'Skipli AI is busy right now. Please try again in a moment.', 'ai_error')
+  // Out of credits (Write with AI, Plan week): the app offers the top-up page (components/Shell.tsx).
+  if (res.status === 402) window.dispatchEvent(new CustomEvent('need-credits', { detail: data.error }))
+  if (!res.ok) throw new ApiError(data.error ?? 'Skipli AI is busy right now. Please try again in a moment.', res.status === 402 ? 'credits' : 'ai_error')
   return data as T
 }
 

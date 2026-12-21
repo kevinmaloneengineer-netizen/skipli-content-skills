@@ -22,6 +22,8 @@ COPY web/package.json web/package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 COPY web/server ./server
 COPY web/shared ./shared
+# Skipli Social's server runs the same app logic as its pages (server/social/host.mjs loads it as TypeScript).
+COPY web/client/src/social ./client/src/social
 COPY skills /skills
 COPY --from=build /app/client/dist ./client/dist
 # videos + uploads (mount a volume here to keep them)

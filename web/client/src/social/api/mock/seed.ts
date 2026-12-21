@@ -2,6 +2,7 @@ import { TZDate } from '@date-fns/tz'
 import { addDays, format, setHours, setMinutes, startOfDay } from 'date-fns'
 import type {
   AccessLink,
+  TeamInvite,
   ConnectCandidate,
   AppNotification,
   Campaign,
@@ -24,15 +25,18 @@ import { defaultOptions } from '@social/domain/platforms'
 import { logoArt } from './art'
 
 /** Demo photos live in public/demo (free-licensed, see public/demo/CREDITS.md). BASE_URL keeps them working under a sub-path. */
-const demoPhoto = (file: string) => `${import.meta.env.BASE_URL}demo/${file}`
+const demoPhoto = (file: string) => `${import.meta.env?.BASE_URL ?? "/"}demo/${file}`
 
 export interface Db {
   version: number
   currentUserId: string
   restaurant: Restaurant
   users: User[]
-  /** Missing in data saved before team access existed; the mock adds it on load. */
+  /** Missing in data saved before team access existed; the mock adds it on load. Old link + PIN access (no longer offered). */
   accessLinks: AccessLink[]
+  /** Offline demo only: email invites and members' emails (the server keeps these on its accounts). */
+  teamInvites?: TeamInvite[]
+  memberEmails?: Record<string, string>
   /** Pages/locations found by a real platform sign-in, waiting to be picked on the Connect page. */
   connectCandidates?: Omit<ConnectCandidate, 'connected'>[]
   accounts: SocialAccount[]

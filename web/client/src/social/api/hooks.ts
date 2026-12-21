@@ -51,20 +51,20 @@ export function useSwitchUser() {
   })
 }
 
-// ── Team access (link + PIN) ─────────────────────────────────────────────
-export const useAccessLinks = (enabled = true) => useQuery({ queryKey: ['access'], queryFn: api.access.list, enabled })
-export const useAccessInvite = (code: string) => useQuery({ queryKey: ['access-invite', code], queryFn: () => api.access.lookup(code), retry: false })
+// ── Team (email invites) ──────────────────────────────────────────────────
+export const useTeam = (enabled = true) => useQuery({ queryKey: ['team'], queryFn: api.team.list, enabled })
 
-export function useAccessActions() {
+export function useTeamActions() {
   const qc = useQueryClient()
   const done = () => {
-    qc.invalidateQueries({ queryKey: ['access'] })
+    qc.invalidateQueries({ queryKey: ['team'] })
     qc.invalidateQueries({ queryKey: keys.users })
   }
   return {
-    create: useMutation({ mutationFn: api.access.create, onSuccess: done }),
-    renew: useMutation({ mutationFn: (userId: ID) => api.access.renew(userId), onSuccess: done }),
-    revoke: useMutation({ mutationFn: (userId: ID) => api.access.revoke(userId), onSuccess: done }),
+    invite: useMutation({ mutationFn: api.team.invite, onSuccess: done }),
+    cancelInvite: useMutation({ mutationFn: (id: ID) => api.team.cancelInvite(id), onSuccess: done }),
+    setRole: useMutation({ mutationFn: ({ userId, role }: { userId: ID; role: 'manager' | 'staff' }) => api.team.setRole(userId, role), onSuccess: done }),
+    remove: useMutation({ mutationFn: (userId: ID) => api.team.remove(userId), onSuccess: done }),
   }
 }
 
@@ -102,14 +102,6 @@ export function useLoginActions() {
     setUp: useMutation({ mutationFn: ({ email, password }: { email: string; password: string }) => api.login!.setUp(email, password), onSuccess: done }),
     remove: useMutation({ mutationFn: () => api.login!.remove(), onSuccess: done }),
   }
-}
-
-export function useRedeemAccess() {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: ({ code, pin }: { code: string; pin: string }) => api.access.redeem(code, pin),
-    onSuccess: () => qc.invalidateQueries(),
-  })
 }
 
 // ── Accounts ──────────────────────────────────────────────────────────────

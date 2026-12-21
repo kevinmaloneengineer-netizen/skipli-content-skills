@@ -85,7 +85,7 @@ export default function SchedulePage() {
         <Notes
           items={[
             "Lịch lưu trên máy chủ, mở ở máy nào cũng thấy.",
-            "Đã kết nối Facebook Page thì mở bài trong lịch và bấm Đăng lên Facebook (đăng ngay hoặc để Facebook tự đăng đúng giờ). Chưa kết nối thì sao chép bài, tự đăng rồi bấm Đã đăng.",
+            "Muốn đăng thật thì mở bài trong lịch và bấm Tạo bài đăng: bài mở trong Skipli Social Media, chọn kênh đã kết nối (Facebook…) và giờ đăng ở đó. Chưa kết nối kênh thì sao chép bài, tự đăng rồi bấm Đã đăng.",
             "Giờ gợi ý dựa trên khung giờ khách Việt hay online; chạy Phân tích fanpage để biết giờ hợp với kênh của bạn.",
           ]}
         />

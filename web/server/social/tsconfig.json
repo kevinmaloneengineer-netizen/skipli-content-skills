@@ -1,0 +1,20 @@
+{
+  // Skipli Social's server code: TypeScript that Node runs as is (type stripping), so only
+  // erasable syntax is allowed. It shares the app logic with the browser (client/src/social).
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023", "DOM"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noEmit": true,
+    "isolatedModules": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true,
+    "types": ["node", "vite/client"],
+    "baseUrl": ".",
+    "paths": { "@social/*": ["../../client/src/social/*"], "@/*": ["../../client/src/*"] }
+  },
+  "include": ["**/*.ts"]
+}

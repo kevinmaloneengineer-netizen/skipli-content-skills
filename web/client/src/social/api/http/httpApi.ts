@@ -3,13 +3,13 @@ import { readAsset } from '../files'
 import type { ConnectCandidate } from '../types'
 
 /**
- * SocialApi over the server (VITE_API_MODE=http): every call goes to /api/rpc and runs
- * the same app logic on the server against Firestore (see server/api.ts).
- * Who you are comes from the session cookie set when you opened your access link.
+ * SocialApi over the server: every call goes to /api/social/rpc and runs the same app logic
+ * on the server against Firestore (see server/social/api.ts). Who you are comes from the app's
+ * own sign-in (the session cookie).
  */
 export type HttpSocialApi = SocialApi & { rememberCandidates(list: Omit<ConnectCandidate, 'connected'>[]): Promise<void> }
 
-const BASE = `${import.meta.env.BASE_URL}api/`
+const BASE = `${import.meta.env.BASE_URL}api/social/`
 /** Several calls can fail at once when access ends; only the first reason is shown. */
 let signedOutShown = false
 
@@ -56,27 +56,14 @@ export function createHttpApi(): HttpSocialApi {
     session: {
       ...group('session', ['get', 'listUsers']),
       switchUser: () => Promise.reject(new ApiError('Switching users is only in the offline demo.', 'forbidden')),
-      signOut: () => call<void>('access/signout'),
     },
-    access: {
-      ...group('access', ['list', 'create', 'renew', 'revoke']),
-      lookup: (code) => call(`access/lookup?code=${encodeURIComponent(code)}`, { method: 'GET' }),
-      redeem: async (code, pin) => {
-        const session = await call<Awaited<ReturnType<SocialApi['access']['redeem']>>>('access/redeem', { body: { code, pin } })
-        signedOutShown = false
-        return session
-      },
-    },
-    login: {
-      signIn: async (email, password) => {
-        const session = await call<Awaited<ReturnType<SocialApi['session']['get']>>>('login/signin', { body: { email, password } })
-        signedOutShown = false
-        return session
-      },
-      resetPassword: (email) => call('login/reset', { body: { email } }),
-      status: () => call('login/status', { method: 'GET' }),
-      setUp: (email, password) => call('login/setup', { body: { email, password } }),
-      remove: () => call('login/remove'),
+    // The team lives on the app's own accounts (server/social/host.mjs → team routes), not in the rpc core.
+    team: {
+      list: () => call('team', { method: 'GET' }),
+      invite: (input) => call('team/invite', { body: input }),
+      cancelInvite: (id) => call(`team/invites/${encodeURIComponent(id)}/cancel`, { body: {} }),
+      setRole: (userId, role) => call(`team/members/${encodeURIComponent(userId)}/role`, { body: { role } }),
+      remove: (userId) => call(`team/members/${encodeURIComponent(userId)}/remove`, { body: {} }),
     },
     accounts: group('accounts', ['list', 'authorize', 'connect', 'reconnect', 'disconnect']),
     posts: group('posts', ['list', 'get', 'create', 'update', 'remove', 'duplicate', 'approve', 'requestChanges', 'retry', 'setPaused', 'cancel', 'reschedule']),
@@ -84,8 +71,8 @@ export function createHttpApi(): HttpSocialApi {
     media: {
       ...group('media', ['list', 'update', 'remove', 'listFolders', 'saveFolder', 'removeFolder', 'listTags']),
       upload: async (file, folderId) => {
-        // Vercel refuses request bodies over 4.5 MB, and base64 adds a third: 3 MB is the most that fits.
-        const asset = await readAsset(file, 3 * 1024 * 1024)
+        // The server takes up to 25 MB (server/social/data/media.ts); base64 adds a third on the way.
+        const asset = await readAsset(file, 18 * 1024 * 1024)
         const { url, ...rest } = asset
         return call('media/upload', { body: { ...rest, dataUrl: url, folderId } })
       },

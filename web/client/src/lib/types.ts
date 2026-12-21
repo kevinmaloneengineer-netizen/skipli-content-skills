@@ -48,6 +48,8 @@ export interface User {
   phoneVerified: boolean;
   leadDone: boolean;
   restaurant: string;
+  /** Invited by email onto an owner's team: AI tools use the owner's credits; no top-ups. */
+  team: { role: "manager" | "staff" } | null;
   createdAt: string;
 }
 

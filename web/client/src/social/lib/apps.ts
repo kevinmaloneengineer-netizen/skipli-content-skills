@@ -10,5 +10,5 @@ const clean = (url: string | undefined) => url?.trim().replace(/\/$/, '') || und
 export const CONTENT_URL = typeof window === 'undefined' ? undefined : window.location.origin
 export const APP_URLS: Partial<Record<VirralAppId, string>> = {
   content: CONTENT_URL,
-  website: clean(import.meta.env.VITE_WEBSITE_URL),
+  website: clean(import.meta.env?.VITE_WEBSITE_URL),
 }

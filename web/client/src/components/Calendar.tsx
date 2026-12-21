@@ -3,6 +3,7 @@ import { valueOf } from "./Form.tsx";
 import type { FieldInput } from "./Form.tsx";
 import { DragEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useCopy, useToast } from "../context/ToastContext.tsx";
+import { Link } from "react-router-dom";
 import { api } from "../lib/api.ts";
 import { addDays, at, dayLabel, fromYmd, GOOD_TIMES, hm, sameDay, startOfMonth, startOfWeek, WEEKDAY_SHORT, ymd } from "../lib/dates.ts";
 import { PILLARS } from "../lib/text.js";
@@ -31,34 +32,14 @@ function SlotDialog({ slot, day, onClose, onSaved, onDeleted }: { slot?: any; da
   const [error, setError] = useState("");
   const set = (k: string) => (e: FieldInput) => setForm((f) => ({ ...f, [k]: valueOf(e) }));
 
-  const [fbReady, setFbReady] = useState(false); // FB_PAGE_ID + FB_PAGE_TOKEN set on the server
-  const [publishing, setPublishing] = useState(false);
   useEffect(() => {
     ref.current?.showModal();
     api("/library?kind=saved").then(({ items }) => setSaved(items), () => setSaved([]));
-    api("/facebook").then(({ configured }) => setFbReady(configured), () => {});
   }, []);
 
-  /** Send this slot to the Facebook Page: now, or handed to Facebook's scheduler when it is 11+ minutes ahead. */
-  async function publish() {
-    const ahead = new Date(at(fromYmd(form.date), form.time)).getTime() - Date.now();
-    const when = ahead > 11 * 60_000 ? `lên lịch đăng lúc ${form.time} ngày ${form.date.split("-").reverse().join("/")}` : "đăng ngay bây giờ";
-    if (!window.confirm(`Gửi bài này lên Facebook Page và ${when}?`)) return;
-    setPublishing(true);
-    setError("");
-    try {
-      // Save the form first so Facebook gets the text and time shown here.
-      await api(`/schedule/${slot.id}`, { method: "PUT", body: { title: form.title, body: form.body, at: at(fromYmd(form.date), form.time) } });
-      const res = await api(`/schedule/${slot.id}/publish`, { method: "POST" });
-      onSaved(res.slot);
-      toast(res.scheduled ? "Đã lên lịch trên Facebook. Tới giờ Facebook tự đăng." : "Đã đăng lên Facebook Page");
-      ref.current.close();
-    } catch (err: any) {
-      setError(err.message);
-    } finally {
-      setPublishing(false);
-    }
-  }
+  /** "Tạo bài đăng": the composer of Skipli Social Media with this text and time; the channels are picked there. */
+  const toComposer = () =>
+    `/aisocialmedia/posts/new?${new URLSearchParams({ caption: form.body, date: form.date, time: form.time })}`;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -155,10 +136,10 @@ function SlotDialog({ slot, day, onClose, onSaved, onDeleted }: { slot?: any; da
           <div className="actions">
             {slot && <button type="button" className="btn danger small" onClick={remove}>Xoá</button>}
             {form.body && <button type="button" className="btn small" onClick={() => copy(form.body)}><CopyIcon />Sao chép bài</button>}
-            {slot && fbReady && !slot.fbPostId && form.platform === "facebook" && (
-              <button type="button" className="btn small fb-publish" disabled={publishing || !form.body.trim()} onClick={publish} title={form.body.trim() ? "Đăng lên Facebook Page đã kết nối" : "Thêm nội dung bài trước"}>
-                {publishing ? "Đang gửi…" : "Đăng lên Facebook"}
-              </button>
+            {form.body.trim() && !slot?.fbPostId && (
+              <Link className="btn small" to={toComposer()} title="Mở trình soạn bài, chọn kênh đã kết nối và giờ đăng">
+                Tạo bài đăng
+              </Link>
             )}
           </div>
           <button className="btn primary" disabled={busy}>{busy ? "Đang lưu…" : slot ? "Lưu thay đổi" : "Thêm vào lịch"}</button>
