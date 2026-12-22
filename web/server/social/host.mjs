@@ -10,6 +10,8 @@ import { existsSync } from "node:fs";
 import { hueOf, memberId } from "../team.mjs";
 
 const PUBLISH_EVERY_MS = 5 * 60_000;
+/** Real post numbers (Facebook) are read every 3rd publisher run; each post at most once an hour. */
+const METRICS_EVERY_RUNS = 3;
 
 /** The restaurant of an account (one per account). */
 export const restaurantOf = (user) => `acct_${String(user.id).replace(/[^\w-]/g, "_")}`;
@@ -106,9 +108,19 @@ export async function createSocial({ db, prefix, dataDir, store = null, billing 
   }
 
   let timer = null;
-  /** Publishes due posts for every restaurant every few minutes (one server process: see store/index.mjs). */
+  /** Reads the real numbers of posts on connected Facebook Pages (Insights, post page). */
+  async function refreshMetrics(opts) {
+    const { refreshMetricsEverywhere } = await import("./jobs/refreshMetrics.ts");
+    return refreshMetricsEverywhere(opts);
+  }
+
+  /**
+   * Publishes due posts for every restaurant every few minutes, and now and then reads the numbers
+   * of posts already out (one server process: see store/index.mjs).
+   */
   function startPublisher() {
     if (timer) return;
+    let runs = 0;
     const run = async () => {
       try {
         const { publishDueEverywhere } = await import("./jobs/publishDue.ts");
@@ -116,11 +128,12 @@ export async function createSocial({ db, prefix, dataDir, store = null, billing 
       } catch (e) {
         console.error("[publish-due] failed:", e);
       }
+      if (runs++ % METRICS_EVERY_RUNS === 0) await refreshMetrics().catch((e) => console.error("[post-metrics] failed:", e));
     };
     timer = setInterval(run, PUBLISH_EVERY_MS);
     timer.unref();
     setTimeout(run, 30_000).unref();
   }
 
-  return { api, media, startPublisher, syncMember, removeMember };
+  return { api, media, startPublisher, refreshMetrics, syncMember, removeMember };
 }

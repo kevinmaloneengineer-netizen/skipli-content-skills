@@ -2,8 +2,7 @@ import type { SocialApi } from './client'
 import { MockSocialApi } from './mock/mockApi'
 import { createHttpApi } from './http/httpApi'
 import { LiveAi } from './live/liveAi'
-import { enableLiveFacebookSignIn } from './live/liveFacebook'
-import { enableLiveGoogleSignIn } from './live/liveGoogle'
+import { enableLiveSignIn } from './live/liveConnect'
 
 /**
  * The one place that decides where data comes from (VITE_API_MODE):
@@ -14,15 +13,11 @@ import { enableLiveGoogleSignIn } from './live/liveGoogle'
 export const API_MODE: 'mock' | 'http' = import.meta.env.VITE_API_MODE === 'mock' ? 'mock' : 'http'
 
 function createApi(): SocialApi {
-  // Google Business: "live" opens the real Google sign-in (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET on the server).
-  const googleLive = import.meta.env.VITE_GOOGLE_MODE === 'live'
-
   if (API_MODE === 'http') {
     const http = createHttpApi()
     http.ai = new LiveAi(http).ai
-    // Facebook Pages are real: the server keeps each Page's token and publishes to it (FB_APP_ID / FB_APP_SECRET).
-    enableLiveFacebookSignIn(http)
-    if (googleLive) enableLiveGoogleSignIn(http, http.rememberCandidates)
+    // Channels are real wherever the server has the platform's keys: it keeps the tokens and publishes.
+    enableLiveSignIn(http)
     return http
   }
 
@@ -36,7 +31,6 @@ function createApi(): SocialApi {
   }
   // AI: "live" calls the real models through /api/social/ai/*; "mock" keeps the offline demo answers.
   if (import.meta.env.VITE_AI_MODE === 'live') mock.ai = new LiveAi(mock).ai
-  if (googleLive) enableLiveGoogleSignIn(mock, (list) => mock.rememberCandidates(list))
   return mock
 }
 

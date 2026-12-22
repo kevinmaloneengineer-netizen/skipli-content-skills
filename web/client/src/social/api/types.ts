@@ -210,6 +210,10 @@ export interface PostTarget {
   externalUrl?: string
   error?: string
   metrics?: PostMetrics
+  /** Live accounts: the platform's id of this post, to read its numbers later. */
+  externalPostId?: string
+  /** Live accounts: when `metrics` were last read from the platform. */
+  metricsAt?: ISODate
 }
 
 export interface PostMedia {
@@ -344,6 +348,8 @@ export interface PostComment {
   kind?: 'comment' | 'review'
   /** 1–5 stars, reviews only. */
   rating?: number
+  /** The comment's id on the platform, for comments read from a real connected account. */
+  externalId?: string
 }
 
 export interface InsightPoint {

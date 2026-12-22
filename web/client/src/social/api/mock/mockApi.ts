@@ -18,6 +18,7 @@ import type {
   Post,
   PostInput,
   PostMedia,
+  PostMetrics,
   PostQuery,
   PostTarget,
   SaveIntent,
@@ -263,15 +264,100 @@ export class MockSocialApi implements SocialApi {
   }
 
   /** Server: what the platform said about one target. The post finishes when none is left sending. */
-  recordDelivery(postId: ID, accountId: ID, result: { ok: true; externalUrl?: string; publishedAt: ISODate } | { ok: false; error: string }) {
+  recordDelivery(postId: ID, accountId: ID, result: { ok: true; externalUrl?: string; externalPostId?: string; publishedAt: ISODate } | { ok: false; error: string }, sendId?: string) {
     const post = this.db.posts.find((p) => p.id === postId)
-    const t = post?.targets.find((x) => x.accountId === accountId && x.sending)
+    // `sendId`: only for that attempt (not a newer retry of the same channel).
+    const t = post?.targets.find((x) => x.accountId === accountId && x.sending && (!sendId || x.sending === sendId))
     if (!post || !t) return
     delete t.sending
-    if (result.ok) Object.assign(t, { status: 'published', error: undefined, publishedAt: result.publishedAt, externalUrl: result.externalUrl })
+    if (result.ok) Object.assign(t, { status: 'published', error: undefined, publishedAt: result.publishedAt, externalUrl: result.externalUrl, ...(result.externalPostId ? { externalPostId: result.externalPostId } : {}) })
     else Object.assign(t, { status: 'failed', error: result.error })
     if (!post.targets.some((x) => x.sending)) this.finishPublish(post)
     this.persist()
+  }
+
+  /**
+   * Server: posts on live accounts whose numbers are due a refresh: published in the last
+   * `withinDays`, read longer than `staleMs` ago (or never). Newest first, at most `limit`.
+   */
+  liveMetricsDue({ now = Date.now(), withinDays = 30, staleMs = 60 * 60_000, limit = 25 } = {}) {
+    const out: { postId: ID; accountId: ID; platform: Platform; externalAccountId: string; externalPostId: string; publishedAt: ISODate }[] = []
+    for (const post of this.db.posts) {
+      for (const t of post.targets) {
+        if (t.status !== 'published' || !t.externalPostId || !t.publishedAt) continue
+        const acc = this.account(t.accountId)
+        if (!acc?.live || !acc.externalId) continue
+        if (now - Date.parse(t.publishedAt) > withinDays * 86_400_000) continue
+        if (t.metricsAt && now - Date.parse(t.metricsAt) < staleMs) continue
+        out.push({ postId: post.id, accountId: t.accountId, platform: t.platform, externalAccountId: acc.externalId, externalPostId: t.externalPostId, publishedAt: t.publishedAt })
+      }
+    }
+    return out.sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).slice(0, limit)
+  }
+
+  /** Server: the numbers the platform gave for one published target. */
+  recordMetrics(postId: ID, accountId: ID, metrics: PostMetrics, at: ISODate = nowIso()) {
+    const t = this.db.posts.find((p) => p.id === postId)?.targets.find((x) => x.accountId === accountId)
+    if (!t || t.status !== 'published') return false
+    t.metrics = metrics
+    t.metricsAt = at
+    this.persist()
+    return true
+  }
+
+  /** Server: the post was deleted on the platform; its last numbers stay, and it isn't read again. */
+  markMetricsFinal(postId: ID, accountId: ID) {
+    const t = this.db.posts.find((p) => p.id === postId)?.targets.find((x) => x.accountId === accountId)
+    if (!t?.externalPostId) return
+    delete t.externalPostId
+    this.persist()
+  }
+
+  /**
+   * Server: published posts on real Facebook / Instagram accounts whose comments can be read,
+   * newest first (the Inbox shows the last two weeks). `postId` limits it to one post.
+   */
+  liveCommentTargets({ now = Date.now(), withinDays = 14, limit = 8, postId }: { now?: number; withinDays?: number; limit?: number; postId?: ID } = {}) {
+    const out: { postId: ID; accountId: ID; platform: Platform; externalAccountId: string; externalPostId: string; handle: string; publishedAt: ISODate }[] = []
+    for (const post of this.db.posts) {
+      if (postId && post.id !== postId) continue
+      for (const t of post.targets) {
+        if (t.status !== 'published' || !t.externalPostId || !t.publishedAt) continue
+        if (t.platform !== 'facebook' && t.platform !== 'instagram') continue
+        const acc = this.account(t.accountId)
+        if (!acc?.live || !acc.externalId || acc.status !== 'connected') continue
+        if (now - Date.parse(t.publishedAt) > withinDays * 86_400_000) continue
+        out.push({ postId: post.id, accountId: t.accountId, platform: t.platform, externalAccountId: acc.externalId, externalPostId: t.externalPostId, handle: acc.handle, publishedAt: t.publishedAt })
+      }
+    }
+    return out.sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).slice(0, limit)
+  }
+
+  /** Server: comments read from the platform join the Inbox (matched by their platform id). Returns how many are new. */
+  mergeLiveComments(postId: ID, accountId: ID, list: { externalId: string; author: string; text: string; at: ISODate; reply: { text: string; at: ISODate } | null }[]) {
+    let added = 0
+    for (const c of list) {
+      const known = this.db.comments.find((x) => x.externalId === c.externalId && x.accountId === accountId)
+      if (known) {
+        known.text = c.text
+        known.author = c.author
+        // A reply sent from here stays until the platform shows one of its own.
+        if (c.reply) known.reply = c.reply
+        continue
+      }
+      this.db.comments.push({ id: uid('cmt'), postId, accountId, author: c.author, text: c.text, at: c.at, reply: c.reply, kind: 'comment', externalId: c.externalId })
+      added++
+    }
+    this.persist()
+    return added
+  }
+
+  /** Server: where a comment lives on its platform, or null for sample comments. */
+  liveCommentInfo(commentId: ID) {
+    const c = this.db.comments.find((x) => x.id === commentId)
+    const acc = c && this.account(c.accountId)
+    if (!c?.externalId || !acc?.live || !acc.externalId) return null
+    return { platform: acc.platform, externalAccountId: acc.externalId, externalCommentId: c.externalId }
   }
 
   /** A time as the restaurant's clock shows it (repeats, placeholders and day buckets follow its zone, not the server's). */
@@ -329,8 +415,8 @@ export class MockSocialApi implements SocialApi {
       if (!acc) throw new ApiError('One of the selected accounts is no longer connected.', 'bad_request')
       return { accountId: acc.id, platform: acc.platform, caption: t.caption, status: 'pending' }
     })
-    // Photos and videos are uploads (data: or our storage) or https links (e.g. an image Skipli Content made).
-    if (input.media.some((m) => !/^(https:\/\/|data:(image|video)\/)/.test(String(m.url ?? ''))))
+    // Photos and videos are uploads (data: in the demo, /media/social/… on the server) or https links (e.g. an image Skipli Content made).
+    if (input.media.some((m) => !/^(https:\/\/|data:(image|video)\/|\/media\/social\/[\w-]+\/[^/]+$)/.test(String(m.url ?? ''))))
       throw new ApiError('A photo or video link isn’t valid. Remove it and add it again.', 'invalid')
     Object.assign(post, {
       caption: input.caption,

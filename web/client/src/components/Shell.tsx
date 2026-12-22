@@ -403,7 +403,7 @@ export default function Shell() {
   }
 
   return (
-    <div className={cx("vx grid min-h-dvh phone:grid-cols-[minmax(0,1fr)]", collapsed ? "grid-cols-[64px_minmax(0,1fr)]" : "grid-cols-[256px_minmax(0,1fr)]")}>
+    <div className={cx("vx grid min-h-dvh phone:grid-cols-[minmax(0,1fr)] phone:grid-rows-[auto_1fr]", collapsed ? "grid-cols-[64px_minmax(0,1fr)]" : "grid-cols-[256px_minmax(0,1fr)]")}>
       <header className="vx-topbar sticky top-0 z-20 hidden h-14 items-center justify-between gap-2 border-b border-line bg-surface px-2 phone:flex">
         <button type="button" className={cx(ICON_BTN, "size-8")} onClick={() => setDrawer(true)} aria-label="Mở menu" aria-expanded={drawer}>
           <Menu size={20} />

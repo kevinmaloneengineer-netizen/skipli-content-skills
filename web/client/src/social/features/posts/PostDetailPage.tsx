@@ -257,6 +257,9 @@ function Summary({ post, accounts }: { post: Post; accounts: SocialAccount[] }) 
   const author = users.find((u) => u.id === post.createdBy)
   const campaign = campaigns.find((c) => c.id === post.campaignId)
   const published = post.targets.filter((t) => t.metrics)
+  // Went out to a connected Page, numbers not read yet (the server reads them within the hour).
+  // Google Business posts have no per-post numbers.
+  const awaiting = post.targets.filter((t) => t.status === 'published' && t.externalPostId && !t.metrics && t.platform !== 'google')
   const fail = (e: unknown) => toast.error(errorMessage(e))
 
   return (
@@ -369,7 +372,12 @@ function Summary({ post, accounts }: { post: Post; accounts: SocialAccount[] }) 
         )}
       </div>
 
-      {published.length > 0 && <Performance metrics={published.map((t) => t.metrics!)} platforms={published.map((t) => t.platform)} />}
+      {published.length > 0 && <Performance targets={published} />}
+      {awaiting.length > 0 && !published.length && (
+        <p className="rounded-xl border border-dashed border-line px-4 py-3 text-[13px] text-ink-muted">
+          Reach, likes, comments and shares from {listOf([...new Set(awaiting.map((t) => PLATFORM_RULES[t.platform].label))])} show up here within an hour of posting.
+        </p>
+      )}
     </div>
   )
 }
@@ -446,9 +454,16 @@ function ReviewBox({ post }: { post: Post }) {
   )
 }
 
-function Performance({ metrics, platforms }: { metrics: PostMetrics[]; platforms: string[] }) {
+function Performance({ targets }: { targets: Post['targets'] }) {
+  const metrics = targets.map((t) => t.metrics!)
   const sum = (k: keyof PostMetrics) => metrics.reduce((a, m) => a + m[k], 0)
   const [all, setAll] = useState(false)
+  // Numbers read from the platforms: say where they come from and how fresh they are.
+  const readAt = targets.map((t) => t.metricsAt).filter((x): x is string => !!x).sort()[0]
+  const allLive = targets.every((t) => t.metricsAt)
+  const sources = listOf([...new Set(targets.map((t) => PLATFORM_RULES[t.platform].label))])
+  // Only Instagram shares saves.
+  const noSaves = allLive && targets.every((t) => t.platform !== 'instagram')
   const main: [string, number][] = [
     ['Reach', sum('reach')],
     ['Likes', sum('likes')],
@@ -457,14 +472,16 @@ function Performance({ metrics, platforms }: { metrics: PostMetrics[]; platforms
   ]
   const more: [string, number][] = [
     ['Impressions', sum('impressions')],
-    ['Saves', sum('saves')],
+    ...(noSaves ? [] : [['Saves', sum('saves')] as [string, number]]),
     ['Link clicks', sum('clicks')],
   ]
   return (
     <div>
       <div className="mb-2.5 flex items-center justify-between">
         <h3 className="text-[13px] font-semibold text-ink-muted">Performance</h3>
-        <span className="text-xs text-ink-subtle">Across {platforms.length} account{platforms.length > 1 ? 's' : ''}</span>
+        <span className="text-xs text-ink-subtle">
+          {allLive ? `From ${sources} · updated ${timeAgo(readAt!)}` : `Across ${targets.length} account${targets.length > 1 ? 's' : ''}`}
+        </span>
       </div>
       <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-4">
         {[...main, ...(all ? more : [])].map(([label, v]) => (
@@ -581,4 +598,9 @@ function Activity({ post }: { post: Post }) {
       ))}
     </ol>
   )
+}
+
+/** "Facebook", "Facebook and Instagram", "Facebook, Instagram and Threads". */
+function listOf(names: string[]) {
+  return names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
 }

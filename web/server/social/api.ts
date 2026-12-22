@@ -10,10 +10,13 @@
  */
 import { ApiError } from '@social/api/client'
 import type { MockSocialApi } from '@social/api/mock/mockApi'
-import type { MediaAsset } from '@social/api/types'
+import type { AccountInsights, MediaAsset, Platform } from '@social/api/types'
 import { storeMediaFile, UPLOAD_LIMIT } from './data/media'
-import { facebookPageToken, forgetFacebookPage } from './meta/facebook'
+import { facebookComments, GraphError, replyOnFacebook } from './meta/facebook'
+import { instagramComments, replyOnInstagram } from './meta/instagram'
 import { InsightsError, realAccountInsights } from './insights'
+import { accessTokenFor, forgetAccount } from './platforms/access'
+import { bareId, ReconnectError } from './platforms/tokens'
 import { withRestaurant } from './data/restaurants'
 import { readSession, type SessionData } from './session'
 
@@ -64,26 +67,93 @@ async function signedIn<T>(request: Request, fn: (core: MockSocialApi, s: Sessio
   })
 }
 
+const NAMES: Record<Platform, string> = { facebook: 'Facebook', instagram: 'Instagram', threads: 'Threads', tiktok: 'TikTok', google: 'Google' }
+
 /**
- * A real Facebook Page shows the Page's own numbers (needs read_insights on the token).
- * Anything else, or when Facebook refuses, shows sample numbers and says why.
+ * A real connected account shows its own numbers from the platform (Facebook Page, Instagram,
+ * Threads, TikTok, Google Business). Sample accounts, or when the platform refuses, show sample
+ * numbers and say why.
+ * Live numbers are kept 10 minutes (each read is several platform calls); sample numbers never.
  */
+const LIVE_TTL_MS = 10 * 60_000
+const liveCache = new Map<string, { at: number; value: AccountInsights & { source: 'live' } }>()
+
 async function accountInsights(core: MockSocialApi, restaurantId: string, accountId: string, rangeDays: number) {
   const days = Math.min(90, Math.max(1, Math.round(rangeDays)))
+  const key = `${restaurantId}|${accountId}|${days}`
+  const hit = liveCache.get(key)
+  if (hit && Date.now() - hit.at < LIVE_TTL_MS) return hit.value
   const sample = await core.insights.account(accountId, days)
   const acc = (await core.accounts.list()).find((a) => a.id === accountId)
-  if (!acc?.live || acc.platform !== 'facebook' || !acc.externalId) return { ...sample, source: 'sample' as const }
-  const token = await facebookPageToken(restaurantId, acc.externalId)
-  if (!token) return { ...sample, source: 'sample' as const, liveError: 'This Page isn’t connected on the server. Reconnect it in Channels to see its real numbers.' }
+  if (!acc?.live || !acc.externalId) return { ...sample, source: 'sample' as const }
+  const name = NAMES[acc.platform]
   try {
+    const token = await accessTokenFor(restaurantId, acc)
+    if (!token) return { ...sample, source: 'sample' as const, liveError: `This ${name} account isn’t connected on the server. Reconnect it in Channels to see its real numbers.` }
     const { timezone } = (await core.session.get()).restaurant
-    const real = await realAccountInsights(accountId, { platform: 'facebook', externalId: acc.externalId.replace(/^facebook:/, ''), accessToken: token }, days, timezone, sample.postsPublished)
-    return { ...real, source: 'live' as const }
+    const real = await realAccountInsights(accountId, { platform: acc.platform, externalId: bareId(acc.platform, acc.externalId), accessToken: token }, days, timezone, sample.postsPublished)
+    const value = { ...real, source: 'live' as const }
+    if (liveCache.size > 500) liveCache.clear()
+    liveCache.set(key, { at: Date.now(), value })
+    return value
   } catch (e) {
-    const why = e instanceof InsightsError && e.reconnect ? 'The Facebook connection expired. Reconnect the Page in Channels.' : 'Facebook didn’t share this Page’s numbers. Reconnect the Page and allow insights.'
-    if (!(e instanceof InsightsError)) console.error('[insights]', e)
+    const expired = e instanceof ReconnectError || (e instanceof InsightsError && e.reconnect)
+    const why = expired ? `The ${name} connection expired. Reconnect it in Channels.` : `${name} didn’t share this account’s numbers. Reconnect it and allow insights.`
+    if (!(e instanceof InsightsError) && !(e instanceof ReconnectError)) console.error('[insights]', e)
     return { ...sample, source: 'sample' as const, liveError: why }
   }
+}
+
+// ── Inbox: real comments on posts published to Facebook Pages and Instagram ──
+/** When comments were last read: per post (2 min) and for the whole Inbox (3 min). */
+const commentsReadAt = new Map<string, number>()
+const POST_COMMENTS_MS = 2 * 60_000
+const INBOX_MS = 3 * 60_000
+
+/** Reads the platform's comments for these posts (outside the restaurant's lock) and adds the new ones. */
+async function pullComments(request: Request, key: string, everyMs: number, postId?: string) {
+  const s = readSession(request)
+  if (!s) return
+  const k = `${s.r}|${key}`
+  if (Date.now() - (commentsReadAt.get(k) ?? 0) < everyMs) return
+  commentsReadAt.set(k, Date.now())
+  if (commentsReadAt.size > 2000) commentsReadAt.clear()
+  const targets = await withRestaurant(s.r, (core) => core.liveCommentTargets(postId ? { postId, withinDays: 90, limit: 4 } : {}))
+  const found = await Promise.all(
+    targets.map(async (t) => {
+      try {
+        const list = t.platform === 'instagram' ? await instagramComments(s.r, t.externalAccountId, t.handle.replace(/^@/, ''), t.externalPostId) : await facebookComments(s.r, t.externalAccountId, t.externalPostId)
+        return list ? { t, list } : null
+      } catch (e) {
+        // No comment permission yet, or the post was deleted: the Inbox just shows what it has.
+        if (!(e instanceof GraphError)) console.error(`[inbox] ${s.r} ${t.postId}:`, e instanceof Error ? e.message : e)
+        return null
+      }
+    }),
+  )
+  const got = found.filter((x) => x !== null)
+  if (got.length) await withRestaurant(s.r, (core) => got.forEach(({ t, list }) => core.mergeLiveComments(t.postId, t.accountId, list)))
+}
+
+/** A reply to a real comment goes to the platform first; only then is it saved here. */
+async function replyToComment(request: Request, commentId: string, text: string) {
+  const s = readSession(request)
+  if (!s) throw new ApiError('Please sign in again.', 'unauthenticated')
+  const info = await withRestaurant(s.r, (core) => core.liveCommentInfo(commentId))
+  const message = text.trim()
+  if (info && message && message.length <= 4000) {
+    const name = NAMES[info.platform]
+    try {
+      if (info.platform === 'instagram') await replyOnInstagram(s.r, info.externalAccountId, info.externalCommentId, message)
+      else if (info.platform === 'facebook') await replyOnFacebook(s.r, info.externalAccountId, info.externalCommentId, message)
+    } catch (e) {
+      if (e instanceof GraphError && (e.code === 190 || e.code === 102)) throw new ApiError(`The ${name} connection expired. Reconnect it in Channels, then reply again.`, 'reconnect')
+      if (e instanceof GraphError && (e.code === 10 || e.code === 200)) throw new ApiError(`${name} hasn’t allowed Skipli to reply to comments yet. Reconnect the account and allow it.`, 'forbidden')
+      if (e instanceof GraphError) throw new ApiError(`${name} said: ${e.message}`, 'platform')
+      throw new ApiError(`${name} didn’t answer. Try again in a minute.`, 'unavailable')
+    }
+  }
+  return signedIn(request, (core) => core.comments.reply(commentId, text))
 }
 
 export async function handleApi(path: string, request: Request): Promise<Response> {
@@ -91,13 +161,18 @@ export async function handleApi(path: string, request: Request): Promise<Respons
     if (path === 'rpc' && request.method === 'POST') {
       const { method, args = [] } = await body(request)
       if (typeof method !== 'string' || !METHODS.has(method) || !Array.isArray(args)) throw new ApiError('Unknown action.', 'invalid')
+      // Comments on real posts are read from the platform first (outside the lock), at most every few minutes.
+      if (method === 'comments.list' && typeof args[0] === 'string') await pullComments(request, `post:${args[0]}`, POST_COMMENTS_MS, args[0]).catch((e) => console.error('[inbox]', e))
+      if (method === 'comments.inbox') await pullComments(request, 'inbox', INBOX_MS).catch((e) => console.error('[inbox]', e))
+      if (method === 'comments.reply') return json(200, await replyToComment(request, String(args[0]), String(args[1] ?? '')))
       const result = await signedIn(request, async (core, s) => {
         if (method === 'rememberCandidates') return core.rememberCandidates(args[0])
-        // A real Facebook Page also loses its saved token when it is disconnected.
+        // A real account also loses its saved sign-in when it is disconnected.
         if (method === 'accounts.disconnect') {
           const acc = (await core.accounts.list()).find((a) => a.id === args[0])
           await core.accounts.disconnect(String(args[0]))
-          if (acc?.live && acc.platform === 'facebook' && acc.externalId) await forgetFacebookPage(s.r, acc.externalId)
+          if (acc?.live && acc.externalId) await forgetAccount(s.r, acc)
+          for (const k of liveCache.keys()) if (k.startsWith(`${s.r}|${args[0]}|`)) liveCache.delete(k)
           return
         }
         if (method === 'insights.account') return accountInsights(core, s.r, String(args[0]), Number(args[1]) || 30)

@@ -123,11 +123,24 @@ export function useAccountActions() {
 }
 
 // ── Posts ─────────────────────────────────────────────────────────────────
+/** While a post is going out (videos are processed by the platform first), check again every few seconds. */
+const WHILE_PUBLISHING_MS = 4_000
+
 export const usePosts = (q?: PostQuery) =>
-  useQuery({ queryKey: keys.posts(q), queryFn: () => api.posts.list(q), placeholderData: keepPreviousData })
+  useQuery({
+    queryKey: keys.posts(q),
+    queryFn: () => api.posts.list(q),
+    placeholderData: keepPreviousData,
+    refetchInterval: (query) => (query.state.data?.some((p) => p.status === 'publishing') ? WHILE_PUBLISHING_MS : false),
+  })
 
 export const usePost = (id: ID | null | undefined) =>
-  useQuery({ queryKey: keys.post(id ?? ''), queryFn: () => api.posts.get(id!), enabled: !!id })
+  useQuery({
+    queryKey: keys.post(id ?? ''),
+    queryFn: () => api.posts.get(id!),
+    enabled: !!id,
+    refetchInterval: (query) => (query.state.data?.status === 'publishing' ? WHILE_PUBLISHING_MS : false),
+  })
 
 function usePostInvalidation() {
   const qc = useQueryClient()

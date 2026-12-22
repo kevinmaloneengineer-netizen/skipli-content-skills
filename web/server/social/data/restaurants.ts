@@ -44,8 +44,9 @@ async function current(restaurantId: string) {
  * `fn` may run twice (if another process saved at the same moment), so it must only
  * change things through `core`.
  */
-export function withRestaurant<T>(restaurantId: string, fn: (core: MockSocialApi) => Promise<T> | T): Promise<T> {
-  return serial(restaurantId, async () => {
+export async function withRestaurant<T>(restaurantId: string, fn: (core: MockSocialApi) => Promise<T> | T): Promise<T> {
+  let newSends = false
+  const result = await serial(restaurantId, async () => {
     const store = await getStore()
     for (let attempt = 0; ; attempt++) {
       const hit = await current(restaurantId)
@@ -61,11 +62,9 @@ export function withRestaurant<T>(restaurantId: string, fn: (core: MockSocialApi
       } catch (e) {
         error = e // still save: the publishing queue may have changed things first
       }
-      // Posts to real channels (e.g. a connected Facebook Page) go out now, then we save what happened.
-      if (core.pendingDeliveries().length) {
-        const { deliverPending } = await import('../publish/deliver')
-        await deliverPending(restaurantId, core)
-      }
+      // New sends to real channels go out after the save, outside this lock (../publish/deliver.ts).
+      const known = sendingIds(before)
+      if (core.pendingDeliveries().some((d) => !known.has(d.sendId))) newSends = true
 
       if (latest) {
         const after: Db = latest
@@ -87,6 +86,23 @@ export function withRestaurant<T>(restaurantId: string, fn: (core: MockSocialApi
       return result as T
     }
   })
+  if (newSends) {
+    // Posting can take a while (videos are processed first): it runs in the background, and the
+    // request waits a few seconds so quick posts are already "published" when the page reloads.
+    const { deliverSoon } = await import('../publish/deliver')
+    await Promise.race([deliverSoon(restaurantId), new Promise((r) => setTimeout(r, Number(process.env.SOCIAL_INLINE_DELIVERY_MS) || INLINE_DELIVERY_WAIT_MS))])
+  }
+  return result
+}
+
+/** How long a request waits for its posts to go out before answering (they keep going after). */
+const INLINE_DELIVERY_WAIT_MS = 8_000
+
+/** The send attempts already under way in this data. */
+function sendingIds(db: Db) {
+  const ids = new Set<string>()
+  for (const p of db.posts) for (const t of p.targets) if (t.sending) ids.add(t.sending)
+  return ids
 }
 
 /** Creates a restaurant from data (bootstrap). Fails if it already exists. */

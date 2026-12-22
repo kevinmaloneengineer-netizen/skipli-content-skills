@@ -1,7 +1,7 @@
 /**
- * Real insights from the platforms' APIs. NOT WIRED IN YET: the app still shows sample
- * numbers (src/api/mock/mockApi.ts → insights.account) until accounts are connected for
- * real and the platforms approve read access. To wire it in, see ./index.ts.
+ * Real insights from the platforms' APIs, for accounts connected for real (../api.ts,
+ * accountInsights). Sample accounts keep the sample numbers from
+ * client/src/social/api/mock/mockApi.ts (insights.account).
  *
  * Every platform module returns the same shape: one point per day in the restaurant's
  * time zone, plus the current follower count. `buildAccountInsights` turns two periods

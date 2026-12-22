@@ -105,7 +105,10 @@ export function validateForPlatform(
   const problems: string[] = []
   const text = caption.trim()
 
-  if (!text && media.length === 0) problems.push('Add a caption or media.')
+  const format = platform === 'facebook' ? options.facebook?.format : platform === 'instagram' ? options.instagram?.format : undefined
+  const story = format === 'story'
+  // (Platforms that need a photo or video say so below; stories have no caption.)
+  if (!text && media.length === 0 && !rules.requiresMedia && !story) problems.push('Add a caption or media.')
   if (caption.length > rules.captionLimit)
     problems.push(`Caption is ${caption.length - rules.captionLimit} characters over the ${rules.captionLimit.toLocaleString()} limit.`)
   if (rules.hashtagLimit !== null && countHashtags(caption) > rules.hashtagLimit)
@@ -122,10 +125,11 @@ export function validateForPlatform(
     if (g && g.type !== 'update' && (!g.startDate || !g.endDate)) problems.push(`Add start and end dates for the ${g.type}.`)
     if (g && g.cta !== 'NONE' && g.cta !== 'CALL' && !g.ctaUrl.trim()) problems.push('Add a link for the button.')
   }
-  if (platform === 'instagram' && options.instagram?.format === 'reel' && !media.some((m) => m.type === 'video'))
-    problems.push('Reels need a video.')
-  if (platform === 'facebook' && options.facebook?.format === 'reel' && !media.some((m) => m.type === 'video'))
-    problems.push('Reels need a video.')
+  if (format === 'reel' && !media.some((m) => m.type === 'video')) problems.push('Reels need a video.')
+  else if (format === 'reel' && media.length > 1) problems.push('A Reel is one video on its own.')
+  if (story && media.length === 0 && !rules.requiresMedia) problems.push('A story needs a photo or video.')
+  if (story && media.length > 1) problems.push('A story is one photo or video.')
+  if (platform === 'facebook' && !story && format !== 'reel' && media.filter((m) => m.type === 'video').length > 1) problems.push('Use one video per post.')
 
   return problems
 }

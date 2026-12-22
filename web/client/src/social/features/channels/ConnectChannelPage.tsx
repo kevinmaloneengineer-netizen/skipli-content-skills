@@ -151,7 +151,10 @@ export function ConnectChannelPage() {
             </ul>
           </div>
           <p className="mt-4 flex items-start gap-2 text-xs text-ink-subtle">
-            <LockKeyhole className="mt-px size-3.5 shrink-0" />A {PLATFORM_RULES[platform].label} window opens for you to sign in. You can remove Skipli’s access any time from Channels or from {PLATFORM_RULES[platform].label}.
+            <LockKeyhole className="mt-px size-3.5 shrink-0" />
+            {platform === 'instagram'
+              ? 'A Facebook window opens for you to sign in: Instagram business accounts connect through the Facebook Page they’re linked to. You can remove Skipli’s access any time from Channels or from Facebook.'
+              : `A ${PLATFORM_RULES[platform].label} window opens for you to sign in. You can remove Skipli’s access any time from Channels or from ${PLATFORM_RULES[platform].label}.`}
           </p>
           <div className="mt-6 flex items-center justify-between gap-3">
             <Button variant="ghost" icon={<ArrowLeft className="size-4" />} onClick={() => choose(null)}>

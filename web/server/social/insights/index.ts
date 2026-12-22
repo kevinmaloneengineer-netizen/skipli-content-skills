@@ -1,15 +1,8 @@
 /**
- * Real insights, one entry point for every platform. NOT WIRED IN YET.
+ * Real insights, one entry point for every platform.
  *
- * Today the Insights pages show sample numbers from src/api/mock/mockApi.ts
- * (insights.account). Once an account is connected for real (its token is stored on the
- * server) and the platform has approved read access, the server's insights.account call
- * can use `realAccountInsights` instead:
- *
- *   const conn = await tokens.get(restaurantId, accountId)          // not built yet
- *   return conn ? realAccountInsights(account.id, conn, rangeDays, restaurant.timezone, ourPosts)
- *               : core.insights.account(accountId, rangeDays)        // sample numbers
- *
+ * Used by ../api.ts (accountInsights) for every account connected for real, with the token
+ * saved when it was connected (../platforms/access.ts). Sample accounts keep sample numbers.
  * Each platform module says which permissions it needs.
  */
 import type { AccountInsights, Platform } from '@social/api/types'

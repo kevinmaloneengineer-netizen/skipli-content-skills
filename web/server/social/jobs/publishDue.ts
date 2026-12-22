@@ -5,6 +5,7 @@
  */
 import { withRestaurant } from '../data/restaurants'
 import { getStore } from '../data/store'
+import { deliverSoon } from '../publish/deliver'
 
 export interface PublishDueReport {
   restaurants: number
@@ -22,7 +23,10 @@ export async function publishDueEverywhere(): Promise<PublishDueReport> {
   // One at a time: a handful of restaurants per run, and it keeps Firestore traffic flat.
   for (const id of ids) {
     try {
-      if (await withRestaurant(id, (core) => core.publishDue())) changed++
+      const { moved, pending } = await withRestaurant(id, async (core) => ({ moved: await core.publishDue(), pending: core.pendingDeliveries().length }))
+      if (moved) changed++
+      // Sends left over (e.g. the server restarted mid-way) are picked up again.
+      if (pending) void deliverSoon(id)
     } catch (e) {
       failed.push(id)
       console.error(`[publish-due] ${id}:`, e instanceof Error ? e.message : e)
