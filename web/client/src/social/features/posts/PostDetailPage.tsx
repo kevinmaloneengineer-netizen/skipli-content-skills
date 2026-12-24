@@ -259,7 +259,9 @@ function Summary({ post, accounts }: { post: Post; accounts: SocialAccount[] }) 
   const published = post.targets.filter((t) => t.metrics)
   // Went out to a connected Page, numbers not read yet (the server reads them within the hour).
   // Google Business posts have no per-post numbers.
-  const awaiting = post.targets.filter((t) => t.status === 'published' && t.externalPostId && !t.metrics && t.platform !== 'google')
+  // TikTok gives no public id (so no numbers) for private "Only me" posts.
+  const privateTikTok = post.targets.some((t) => t.status === 'published' && t.externalPostId?.startsWith('publish:'))
+  const awaiting = post.targets.filter((t) => t.status === 'published' && t.externalPostId && !t.externalPostId.startsWith('publish:') && !t.metrics && t.platform !== 'google')
   const fail = (e: unknown) => toast.error(errorMessage(e))
 
   return (
@@ -373,6 +375,9 @@ function Summary({ post, accounts }: { post: Post; accounts: SocialAccount[] }) 
       </div>
 
       {published.length > 0 && <Performance targets={published} />}
+      {privateTikTok && (
+        <p className="rounded-xl border border-dashed border-line px-4 py-3 text-[13px] text-ink-muted">TikTok doesn’t share numbers for private (Only me) posts, so they don’t show here.</p>
+      )}
       {awaiting.length > 0 && !published.length && (
         <p className="rounded-xl border border-dashed border-line px-4 py-3 text-[13px] text-ink-muted">
           Reach, likes, comments and shares from {listOf([...new Set(awaiting.map((t) => PLATFORM_RULES[t.platform].label))])} show up here within an hour of posting.
@@ -509,7 +514,7 @@ function Comments({ post, accounts }: { post: Post; accounts: SocialAccount[] })
       <EmptyState
         icon={<MessageCircle className="size-5" />}
         title="No comments yet"
-        description={post.status === 'published' ? 'Comments from Facebook, Instagram and TikTok show up here so you can reply in one place.' : 'Comments appear once the post is live.'}
+        description={post.status === 'published' ? 'Comments from Facebook, Instagram and Threads show up here so you can reply in one place.' : 'Comments appear once the post is live.'}
       />
     )
   return (

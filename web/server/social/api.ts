@@ -14,6 +14,9 @@ import type { AccountInsights, MediaAsset, Platform } from '@social/api/types'
 import { storeMediaFile, UPLOAD_LIMIT } from './data/media'
 import { facebookComments, GraphError, replyOnFacebook } from './meta/facebook'
 import { instagramComments, replyOnInstagram } from './meta/instagram'
+import { googleReviews, replyToGoogleReview } from './google/reviews'
+import { HttpError } from './google/oauth'
+import { replyOnThreads, threadsComments, ThreadsError } from './threads/threads'
 import { InsightsError, realAccountInsights } from './insights'
 import { accessTokenFor, forgetAccount } from './platforms/access'
 import { bareId, ReconnectError } from './platforms/tokens'
@@ -32,7 +35,6 @@ const METHODS = new Set([
   'insights.account',
   'settings.get', 'settings.update',
   'notifications.list', 'notifications.markRead', 'notifications.markAllRead',
-  'rememberCandidates',
 ])
 
 const json = (status: number, data: unknown, headers: Record<string, string> = {}) =>
@@ -98,13 +100,14 @@ async function accountInsights(core: MockSocialApi, restaurantId: string, accoun
     return value
   } catch (e) {
     const expired = e instanceof ReconnectError || (e instanceof InsightsError && e.reconnect)
+    if (expired) core.markAccountExpired(accountId)
     const why = expired ? `The ${name} connection expired. Reconnect it in Channels.` : `${name} didn’t share this account’s numbers. Reconnect it and allow insights.`
     if (!(e instanceof InsightsError) && !(e instanceof ReconnectError)) console.error('[insights]', e)
     return { ...sample, source: 'sample' as const, liveError: why }
   }
 }
 
-// ── Inbox: real comments on posts published to Facebook Pages and Instagram ──
+// ── Inbox: real comments (Facebook Pages, Instagram, Threads) and Google reviews ──
 /** When comments were last read: per post (2 min) and for the whole Inbox (3 min). */
 const commentsReadAt = new Map<string, number>()
 const POST_COMMENTS_MS = 2 * 60_000
@@ -118,21 +121,48 @@ async function pullComments(request: Request, key: string, everyMs: number, post
   if (Date.now() - (commentsReadAt.get(k) ?? 0) < everyMs) return
   commentsReadAt.set(k, Date.now())
   if (commentsReadAt.size > 2000) commentsReadAt.clear()
-  const targets = await withRestaurant(s.r, (core) => core.liveCommentTargets(postId ? { postId, withinDays: 90, limit: 4 } : {}))
-  const found = await Promise.all(
-    targets.map(async (t) => {
+  const { targets, places } = await withRestaurant(s.r, (core) => ({
+    targets: core.liveCommentTargets(postId ? { postId, withinDays: 90, limit: 4 } : {}),
+    // Google reviews aren't under a post: the whole Inbox reads them, a post's page doesn't.
+    places: postId ? [] : core.liveReviewAccounts(),
+  }))
+  const expired = new Set<string>()
+  /** No permission yet, or the post was deleted: the Inbox just shows what it has. A dead sign-in marks the account. */
+  const failed = (accountId: string, what: string, e: unknown) => {
+    const dead = (e instanceof GraphError && (e.code === 190 || e.code === 102)) || (e instanceof ThreadsError && e.reconnect) || e instanceof ReconnectError || (e instanceof HttpError && e.status === 401)
+    if (dead) expired.add(accountId)
+    else if (!(e instanceof GraphError) && !(e instanceof ThreadsError) && !(e instanceof HttpError)) console.error(`[inbox] ${s.r} ${what}:`, e instanceof Error ? e.message : e)
+    return null
+  }
+  const found = await Promise.all([
+    ...targets.map(async (t) => {
       try {
-        const list = t.platform === 'instagram' ? await instagramComments(s.r, t.externalAccountId, t.handle.replace(/^@/, ''), t.externalPostId) : await facebookComments(s.r, t.externalAccountId, t.externalPostId)
-        return list ? { t, list } : null
+        const handle = t.handle.replace(/^@/, '')
+        const list =
+          t.platform === 'instagram'
+            ? await instagramComments(s.r, t.externalAccountId, handle, t.externalPostId)
+            : t.platform === 'threads'
+              ? await threadsComments(s.r, t.externalAccountId, handle, t.externalPostId)
+              : await facebookComments(s.r, t.externalAccountId, t.externalPostId)
+        return list ? { postId: t.postId as string | null, accountId: t.accountId, list } : null
       } catch (e) {
-        // No comment permission yet, or the post was deleted: the Inbox just shows what it has.
-        if (!(e instanceof GraphError)) console.error(`[inbox] ${s.r} ${t.postId}:`, e instanceof Error ? e.message : e)
-        return null
+        return failed(t.accountId, t.postId, e)
       }
     }),
-  )
+    ...places.map(async (p) => {
+      try {
+        return { postId: null, accountId: p.accountId, list: await googleReviews(s.r, p.externalAccountId) }
+      } catch (e) {
+        return failed(p.accountId, 'reviews', e)
+      }
+    }),
+  ])
   const got = found.filter((x) => x !== null)
-  if (got.length) await withRestaurant(s.r, (core) => got.forEach(({ t, list }) => core.mergeLiveComments(t.postId, t.accountId, list)))
+  if (got.length || expired.size)
+    await withRestaurant(s.r, (core) => {
+      got.forEach(({ postId, accountId, list }) => core.mergeLiveComments(postId, accountId, list))
+      expired.forEach((id) => core.markAccountExpired(id))
+    })
 }
 
 /** A reply to a real comment goes to the platform first; only then is it saved here. */
@@ -146,7 +176,13 @@ async function replyToComment(request: Request, commentId: string, text: string)
     try {
       if (info.platform === 'instagram') await replyOnInstagram(s.r, info.externalAccountId, info.externalCommentId, message)
       else if (info.platform === 'facebook') await replyOnFacebook(s.r, info.externalAccountId, info.externalCommentId, message)
+      else if (info.platform === 'threads') await replyOnThreads(s.r, info.externalAccountId, info.externalCommentId, message)
+      else if (info.platform === 'google') await replyToGoogleReview(s.r, info.externalAccountId, info.externalCommentId, message)
     } catch (e) {
+      if ((e instanceof ThreadsError && e.reconnect) || e instanceof ReconnectError || (e instanceof HttpError && e.status === 401))
+        throw new ApiError(`The ${name} connection expired. Reconnect it in Channels, then reply again.`, 'reconnect')
+      if (e instanceof ThreadsError) throw new ApiError(`${name} said: ${e.message}`, 'platform')
+      if (e instanceof HttpError && e.status === 403) throw new ApiError(`${name} hasn’t allowed Skipli to reply yet. Reconnect the account and allow it.`, 'forbidden')
       if (e instanceof GraphError && (e.code === 190 || e.code === 102)) throw new ApiError(`The ${name} connection expired. Reconnect it in Channels, then reply again.`, 'reconnect')
       if (e instanceof GraphError && (e.code === 10 || e.code === 200)) throw new ApiError(`${name} hasn’t allowed Skipli to reply to comments yet. Reconnect the account and allow it.`, 'forbidden')
       if (e instanceof GraphError) throw new ApiError(`${name} said: ${e.message}`, 'platform')
@@ -166,7 +202,6 @@ export async function handleApi(path: string, request: Request): Promise<Respons
       if (method === 'comments.inbox') await pullComments(request, 'inbox', INBOX_MS).catch((e) => console.error('[inbox]', e))
       if (method === 'comments.reply') return json(200, await replyToComment(request, String(args[0]), String(args[1] ?? '')))
       const result = await signedIn(request, async (core, s) => {
-        if (method === 'rememberCandidates') return core.rememberCandidates(args[0])
         // A real account also loses its saved sign-in when it is disconnected.
         if (method === 'accounts.disconnect') {
           const acc = (await core.accounts.list()).find((a) => a.id === args[0])
@@ -174,6 +209,11 @@ export async function handleApi(path: string, request: Request): Promise<Respons
           if (acc?.live && acc.externalId) await forgetAccount(s.r, acc)
           for (const k of liveCache.keys()) if (k.startsWith(`${s.r}|${args[0]}|`)) liveCache.delete(k)
           return
+        }
+        // A real account comes back only through its platform's sign-in (which saves a new token), not by flipping its status.
+        if (method === 'accounts.reconnect') {
+          const acc = (await core.accounts.list()).find((a) => a.id === args[0])
+          if (acc?.live) throw new ApiError(`Sign in with ${NAMES[acc.platform]} again to reconnect ${acc.name}.`, 'invalid')
         }
         if (method === 'insights.account') return accountInsights(core, s.r, String(args[0]), Number(args[1]) || 30)
         const [ns, fn] = method.split('.')

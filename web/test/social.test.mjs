@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { createCipheriv, createHash, randomBytes } from "node:crypto";
+import { createCipheriv, createHash, createHmac, randomBytes } from "node:crypto";
 import { createApp } from "../server/app.mjs";
 import { memoryAdapter } from "../server/store/memory.mjs";
 
@@ -581,6 +581,147 @@ test("Facebook: Reels and stories go out through Facebook's hosted upload; the c
     assert.equal((await create([video, photo], "reel")).status, 400);
     assert.equal((await create([photo, photo], "story")).status, 400);
     assert.equal((await create([photo], "reel")).status, 400);
+  } finally {
+    globalThis.fetch = realFetch;
+    close();
+    restore();
+  }
+});
+
+/** A signed_request the way Meta signs it. */
+function signedRequest(secret, data) {
+  const payload = Buffer.from(JSON.stringify({ algorithm: "HMAC-SHA256", issued_at: Math.floor(Date.now() / 1000), ...data })).toString("base64url");
+  const sig = createHmac("sha256", secret).update(payload).digest("base64url");
+  return `${sig}.${payload}`;
+}
+
+test("Channels: a dead sign-in marks the channel to reconnect; Meta's removal and data deletion requests are honoured", async () => {
+  const restore = withEnv({ FB_APP_ID: "123", FB_APP_SECRET: "test-secret", PUBLIC_URL: "https://cdn.example" });
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    const u = new URL(String(url));
+    if (u.hostname !== "graph.facebook.com") return realFetch(url, init);
+    const p = u.pathname.replace(/^\/v[\d.]+\//, "");
+    if (p === "oauth/access_token") return jsonReply(200, { access_token: "USER-TOKEN" });
+    if (p === "me/accounts") return jsonReply(200, { data: [{ id: "555", name: "The Noodle House", access_token: "PAGE-TOKEN", tasks: ["CREATE_CONTENT"], instagram_business_account: { id: "9001", username: "noodlehouse" } }] });
+    if (p === "me") return jsonReply(200, { id: "U42" });
+    if (p === "555/feed") return jsonReply(400, { error: { code: 190, message: "Error validating access token: The user has not authorized application" } });
+    return jsonReply(404, { error: { code: 100, message: "Unsupported" } });
+  };
+  const { req, close } = await boot();
+  try {
+    await req("POST", "/api/setup", { email: "boss@example.com", password: "admin-pass-1" });
+    const owner = (await req("POST", "/api/signup", { email: "gone@shop.com", password: "password-1", name: "Gone" })).cookie;
+    const popup = await signInPopup(req.root, owner, "/api/social/auth/facebook/start", "/api/social/auth/facebook/callback");
+    assert.equal(popup.ok, true, popup.error);
+    await rpc(req, owner, "accounts.connect", "facebook", ["facebook:555"]);
+    await rpc(req, owner, "accounts.connect", "instagram", ["instagram:9001"]);
+    let accounts = (await rpc(req, owner, "accounts.list")).body;
+    const page = accounts.find((a) => a.platform === "facebook");
+
+    // Facebook refuses the token: the post fails and the Page shows as needing to be reconnected, with one notification.
+    const created = await rpc(req, owner, "posts.create", { caption: "Open late tonight", media: [], targets: [{ accountId: page.id, caption: null }], options: {}, scheduledAt: null, recurrence: null, campaignId: null }, "publish");
+    const target = (await rpc(req, owner, "posts.get", created.body.id)).body.targets[0];
+    assert.equal(target.status, "failed");
+    accounts = (await rpc(req, owner, "accounts.list")).body;
+    assert.equal(accounts.find((a) => a.id === page.id).status, "expired");
+    const notes = (await rpc(req, owner, "notifications.list")).body.filter((n) => n.type === "account_expired");
+    assert.equal(notes.length, 1);
+    // A real channel comes back only through Facebook's sign-in, not by flipping its status.
+    const flip = await rpc(req, owner, "accounts.reconnect", page.id);
+    assert.equal(flip.status, 400);
+    assert.match(flip.body.error, /Sign in with Facebook again/);
+
+    // Meta's callbacks: only requests signed with the app secret count.
+    const post = (p, body) => fetch(req.root + p, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(body) });
+    assert.equal((await post("/api/social/hooks/facebook/deauthorize", { signed_request: signedRequest("wrong-secret", { user_id: "U42" }) })).status, 400);
+    assert.equal((await post("/api/social/hooks/facebook/deauthorize", { signed_request: signedRequest("test-secret", { user_id: "U42" }) })).status, 200);
+    accounts = (await rpc(req, owner, "accounts.list")).body;
+    assert.deepEqual(accounts.map((a) => a.status).sort(), ["expired", "expired"], "removing Skipli on Facebook marks both channels");
+
+    const del = await post("/api/social/hooks/facebook/delete", { signed_request: signedRequest("test-secret", { user_id: "U42" }) });
+    assert.equal(del.status, 200);
+    const { url, confirmation_code } = await del.json();
+    assert.match(url, new RegExp(`^https://cdn\\.example/api/social/hooks/facebook/deletion\\?code=${confirmation_code}$`));
+    assert.deepEqual((await rpc(req, owner, "accounts.list")).body, [], "the channels are gone");
+    const status = await fetch(req.root + new URL(url).pathname + new URL(url).search);
+    assert.equal(status.status, 200);
+    assert.match(await status.text(), new RegExp(confirmation_code));
+  } finally {
+    globalThis.fetch = realFetch;
+    close();
+    restore();
+  }
+});
+
+test("Inbox: Threads replies and Google reviews come in, and answers go back to Threads and Google", async () => {
+  const restore = withEnv({ THREADS_APP_ID: "th-id", THREADS_APP_SECRET: "th-secret", GOOGLE_CLIENT_ID: "g-id", GOOGLE_CLIENT_SECRET: "g-secret", PUBLIC_URL: "https://cdn.example" });
+  const realFetch = globalThis.fetch;
+  const calls = [];
+  const ago = (min) => new Date(Date.now() - min * 60_000).toISOString();
+  globalThis.fetch = async (url, init) => {
+    const u = new URL(String(url));
+    const hosts = ["graph.threads.net", "oauth2.googleapis.com", "openidconnect.googleapis.com", "mybusinessaccountmanagement.googleapis.com", "mybusinessbusinessinformation.googleapis.com", "mybusiness.googleapis.com"];
+    if (!hosts.includes(u.hostname)) return realFetch(url, init);
+    const raw = init?.body ? String(init.body) : "";
+    const body = raw.startsWith("{") ? JSON.parse(raw) : Object.fromEntries(new URLSearchParams(raw));
+    calls.push({ method: init?.method ?? "GET", path: u.pathname, body });
+    const p = `${u.hostname}${u.pathname}`;
+    const ok = (data) => jsonReply(200, data);
+    if (p === "graph.threads.net/oauth/access_token") return ok({ access_token: "TH-SHORT", user_id: 77 });
+    if (p === "graph.threads.net/access_token") return ok({ access_token: "TH-LONG", expires_in: 60 * 86400 });
+    if (p === "graph.threads.net/v1.0/me") return ok({ id: "77", username: "noodlehouse", name: "The Noodle House" });
+    if (p === "graph.threads.net/v1.0/77/threads_insights") return ok({ data: [] });
+    if (p === "graph.threads.net/v1.0/77/threads") return ok({ id: body.reply_to_id ? "TC9" : "TC1" });
+    if (p === "graph.threads.net/v1.0/TC1" || p === "graph.threads.net/v1.0/TC9") return ok({ status: "FINISHED" });
+    if (p === "graph.threads.net/v1.0/77/threads_publish") return ok({ id: body.creation_id === "TC9" ? "TP9" : "TP1" });
+    if (p === "graph.threads.net/v1.0/TP1/conversation") return ok({ data: [
+      { id: "R1", username: "foodie", text: "Yum, what's in the broth?", timestamp: ago(30), replied_to: { id: "TP1" } },
+      { id: "R2", username: "noodlehouse", text: "Beef bones, 12 hours!", timestamp: ago(20), replied_to: { id: "R1" } },
+      { id: "R3", username: "eater", text: "Open on Sunday?", timestamp: ago(10), replied_to: { id: "TP1" } },
+    ] });
+    if (p === "graph.threads.net/v1.0/TP1") return ok({ permalink: "https://www.threads.net/@noodlehouse/post/x" });
+    if (p === "oauth2.googleapis.com/token") return ok({ access_token: "G", expires_in: 3600, refresh_token: "GR" });
+    if (p === "openidconnect.googleapis.com/v1/userinfo") return ok({ email: "owner@noodle.example" });
+    if (p === "mybusinessaccountmanagement.googleapis.com/v1/accounts") return ok({ accounts: [{ name: "accounts/1" }] });
+    if (p === "mybusinessbusinessinformation.googleapis.com/v1/accounts/1/locations") return ok({ locations: [{ name: "locations/2", title: "The Noodle House" }] });
+    if (p === "mybusiness.googleapis.com/v4/accounts/1/locations/2/reviews") return ok({ reviews: [
+      { name: "accounts/1/locations/2/reviews/rv1", reviewer: { displayName: "Sam" }, starRating: "TWO", comment: "Waited 40 minutes.", createTime: ago(120) },
+      { name: "accounts/1/locations/2/reviews/rv2", reviewer: { isAnonymous: true }, starRating: "FIVE", comment: "Best pho in town", createTime: ago(600), reviewReply: { comment: "Thank you!", updateTime: ago(500) } },
+    ] });
+    if (p === "mybusiness.googleapis.com/v4/accounts/1/locations/2/reviews/rv1/reply") return ok({ comment: body.comment });
+    return jsonReply(404, { error: { message: `unexpected ${p}` } });
+  };
+  const { req, close } = await boot();
+  try {
+    await req("POST", "/api/setup", { email: "boss@example.com", password: "admin-pass-1" });
+    const owner = (await req("POST", "/api/signup", { email: "inbox@shop.com", password: "password-1", name: "Inbox" })).cookie;
+    assert.equal((await signInPopup(req.root, owner, "/api/social/auth/threads/start", "/api/social/auth/threads/callback")).ok, true);
+    assert.equal((await signInPopup(req.root, owner, "/api/social/auth/google/start", "/api/social/auth/google/callback")).ok, true);
+    await rpc(req, owner, "accounts.connect", "threads", ["threads:77"]);
+    await rpc(req, owner, "accounts.connect", "google", ["google:accounts/1/locations/2"]);
+    const threads = (await rpc(req, owner, "accounts.list")).body.find((a) => a.platform === "threads");
+    const created = await rpc(req, owner, "posts.create", { caption: "Pho Friday", media: [], targets: [{ accountId: threads.id, caption: null }], options: {}, scheduledAt: null, recurrence: null, campaignId: null }, "publish");
+    assert.equal((await rpc(req, owner, "posts.get", created.body.id)).body.status, "published");
+
+    const inbox = (await rpc(req, owner, "comments.inbox")).body.filter((c) => c.externalId);
+    const by = (author) => inbox.find((c) => c.author === author);
+    assert.deepEqual([by("foodie").text, by("foodie").reply?.text, by("foodie").postId], ["Yum, what's in the broth?", "Beef bones, 12 hours!", created.body.id]);
+    assert.equal(by("eater").reply, null);
+    assert.equal(by("noodlehouse"), undefined, "the profile's own answers aren't in the Inbox");
+    assert.deepEqual([by("Sam").kind, by("Sam").rating, by("Sam").postId], ["review", 2, null]);
+    assert.deepEqual([by("A Google user").rating, by("A Google user").reply?.text], [5, "Thank you!"]);
+
+    const toThreads = await rpc(req, owner, "comments.reply", by("eater").id, "Yes, 11am to 9pm!");
+    assert.equal(toThreads.status, 200, JSON.stringify(toThreads.body));
+    const reply = calls.find((c) => c.path === "/v1.0/77/threads" && c.body.reply_to_id);
+    assert.deepEqual([reply.body.reply_to_id, reply.body.text], ["R3", "Yes, 11am to 9pm!"]);
+    assert.ok(calls.some((c) => c.path === "/v1.0/77/threads_publish" && c.body.creation_id === "TC9"));
+
+    const toGoogle = await rpc(req, owner, "comments.reply", by("Sam").id, "Sorry about the wait, Sam. Next bowl is on us.");
+    assert.equal(toGoogle.status, 200, JSON.stringify(toGoogle.body));
+    const put = calls.find((c) => c.method === "PUT");
+    assert.deepEqual([put.path, put.body.comment], ["/v4/accounts/1/locations/2/reviews/rv1/reply", "Sorry about the wait, Sam. Next bowl is on us."]);
   } finally {
     globalThis.fetch = realFetch;
     close();

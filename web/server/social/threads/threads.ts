@@ -7,7 +7,7 @@
  *
  * Keys (server only): THREADS_APP_ID, THREADS_APP_SECRET (the "Threads" use case of a Meta app).
  * Add <this site>/api/social/auth/threads/callback to its redirect callback URLs.
- * Needs: threads_basic, threads_content_publish, threads_manage_insights.
+ * Needs: threads_basic, threads_content_publish, threads_manage_insights, threads_read_replies, threads_manage_replies.
  */
 import type { PlatformOptions, PostMedia, PostMetrics } from '@social/api/types'
 import { canManageWorkspace } from '@social/domain/permissions'
@@ -19,7 +19,7 @@ import { env, freshToken, ReconnectError, saveToken, type StoredToken } from '..
 import { readSession } from '../session'
 
 const API = 'https://graph.threads.net/v1.0'
-const SCOPES = ['threads_basic', 'threads_content_publish', 'threads_manage_insights']
+const SCOPES = ['threads_basic', 'threads_content_publish', 'threads_manage_insights', 'threads_read_replies', 'threads_manage_replies']
 const STATE_COOKIE = 'skipli_th_state'
 const appId = () => env('THREADS_APP_ID')
 const appSecret = () => env('THREADS_APP_SECRET')
@@ -98,6 +98,7 @@ export async function handleThreadsAuth(action: string, request: Request): Promi
         await core.rememberCandidates([candidate], true)
       })
       await saveToken(session.r, 'threads', me.id, candidate.handle, { access: long.access_token, expiresAt: Date.now() + long.expires_in * 1000 }, session.u)
+      await (await import('../platforms/hooks')).rememberMetaPerson('threads', me.id, session.r, [candidate.id]).catch((e) => console.warn(`[threads] couldn’t remember who connected: ${e instanceof Error ? e.message : e}`))
       console.log(`[threads] ${session.r}: @${candidate.handle} ready to connect`)
       return finishPopup({ type: 'skipli:connect', platform: 'threads', ok: true, candidates: [candidate], signedInAs: `@${candidate.handle}` }, clear)
     } catch (e) {
@@ -130,7 +131,7 @@ export async function publishToThreads(restaurantId: string, externalId: string,
   try {
     token = await threadsToken(restaurantId, userId)
   } catch {
-    return { ok: false, error: 'The Threads connection expired or was removed. Reconnect it in Channels, then retry.' }
+    return { ok: false, reconnect: true, error: 'The Threads connection expired or was removed. Reconnect it in Channels, then retry.' }
   }
   const files = media.map((m) => ({ ...m, url: absoluteMediaUrl(m.url) }))
   if (files.some((m) => !m.url.startsWith('https://'))) return { ok: false, error: 'A photo or video isn’t stored online, so Threads can’t fetch it. Upload it again, then retry.' }
@@ -154,7 +155,7 @@ export async function publishToThreads(restaurantId: string, externalId: string,
     return { ok: true, externalUrl: permalink, externalPostId: id, publishedAt: new Date().toISOString() }
   } catch (e) {
     if (e instanceof ThreadsError) {
-      if (e.reconnect) return { ok: false, error: 'The Threads connection expired or was removed. Reconnect it in Channels, then retry.' }
+      if (e.reconnect) return { ok: false, reconnect: true, error: 'The Threads connection expired or was removed. Reconnect it in Channels, then retry.' }
       if (e.code === 4 || e.code === 17 || e.code === 613) return { ok: false, error: 'Threads allows 250 posts a day per profile; it asked us to wait. Retry later.' }
       return { ok: false, error: `Threads said: ${e.message}` }
     }
@@ -177,4 +178,46 @@ export async function threadsPostMetrics(restaurantId: string, externalAccountId
     return m?.total_value?.value ?? m?.values?.[0]?.value ?? 0
   }
   return { impressions: n('views'), reach: n('views'), likes: n('likes'), comments: n('replies'), shares: n('reposts') + n('quotes') + n('shares'), saves: 0, clicks: 0 }
+}
+
+// ── Replies (Inbox) ───────────────────────────────────────────────────────
+type ThreadsReply = { id: string; text?: string; username?: string; timestamp: string; replied_to?: { id: string } }
+
+/** People's replies to a post (not the profile's own), with the profile's answer when there is one. Throws ThreadsError. */
+export async function threadsComments(restaurantId: string, externalAccountId: string, ownHandle: string, mediaId: string) {
+  let token: string
+  try {
+    token = await threadsToken(restaurantId, externalAccountId.replace(/^threads:/, ''))
+  } catch (e) {
+    throw new ThreadsError(401, 190, e instanceof Error ? e.message : String(e))
+  }
+  // The whole conversation, flattened: top-level replies answer the post, ours answer them.
+  const res = await getThreads<{ data: ThreadsReply[] }>(`${mediaId}/conversation`, { fields: 'id,text,username,timestamp,replied_to{id}', reverse: 'false', access_token: token })
+  const own = ownHandle.replace(/^@/, '')
+  return res.data
+    .filter((c) => c.replied_to?.id === mediaId && c.username !== own)
+    .map((c) => {
+      const mine = res.data.filter((r) => r.replied_to?.id === c.id && r.username === own).sort((a, b) => a.timestamp.localeCompare(b.timestamp)).at(-1)
+      return {
+        externalId: c.id,
+        author: c.username ?? 'Threads user',
+        text: c.text ?? '',
+        at: new Date(c.timestamp).toISOString(),
+        reply: mine ? { text: mine.text ?? '', at: new Date(mine.timestamp).toISOString() } : null,
+      }
+    })
+}
+
+/** Answers a reply: a text thread posted as a reply to it. Throws ThreadsError. */
+export async function replyOnThreads(restaurantId: string, externalAccountId: string, replyId: string, text: string) {
+  const userId = externalAccountId.replace(/^threads:/, '')
+  let token: string
+  try {
+    token = await threadsToken(restaurantId, userId)
+  } catch (e) {
+    throw new ThreadsError(401, 190, e instanceof Error ? e.message : String(e))
+  }
+  const { id } = await postThreads<{ id: string }>(`${userId}/threads`, { media_type: 'TEXT', text: text.slice(0, 500), reply_to_id: replyId, access_token: token })
+  await ready(id, token, 30_000)
+  await postThreads(`${userId}/threads_publish`, { creation_id: id, access_token: token })
 }

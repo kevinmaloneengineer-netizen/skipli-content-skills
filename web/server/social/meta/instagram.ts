@@ -39,7 +39,7 @@ export async function publishToInstagram(
 ): Promise<DeliveryResult> {
   const igId = externalId.replace(/^instagram:/, '')
   const token = await instagramToken(restaurantId, externalId)
-  if (!token) return { ok: false, error: 'This Instagram account isn’t connected on the server. Reconnect it in Channels, then retry.' }
+  if (!token) return { ok: false, reconnect: true, error: 'This Instagram account isn’t connected on the server. Reconnect it in Channels, then retry.' }
   const files = media.map((m) => ({ ...m, url: absoluteMediaUrl(m.url) }))
   if (!files.length) return { ok: false, error: 'Instagram needs a photo or video. Add one, then retry.' }
   if (files.some((m) => !m.url.startsWith('https://'))) return { ok: false, error: 'A photo or video isn’t stored online, so Instagram can’t fetch it. Upload it again, then retry.' }
@@ -77,7 +77,7 @@ export async function publishToInstagram(
     if (e instanceof IgError) return { ok: false, error: e.message }
     if (e instanceof GraphError) {
       const c = e.code ?? 0
-      if (c === 190 || c === 102) return { ok: false, error: 'The Instagram connection expired or was removed. Reconnect it in Channels, then retry.' }
+      if (c === 190 || c === 102) return { ok: false, reconnect: true, error: 'The Instagram connection expired or was removed. Reconnect it in Channels, then retry.' }
       if (c === 10 || c === 200 || (c > 200 && c < 300)) return { ok: false, error: 'Instagram didn’t allow posting to this account. Reconnect it and allow posting.' }
       if (c === 4 || c === 17 || c === 32 || c === 613 || c === 9) return { ok: false, error: 'Instagram allows 50 posts a day per account; it asked us to wait. Retry later.' }
       return { ok: false, error: `Instagram said: ${e.message}` }

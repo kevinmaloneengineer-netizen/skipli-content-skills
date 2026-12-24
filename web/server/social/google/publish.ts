@@ -18,12 +18,12 @@ const dateOf = (s: string) => {
 
 export async function publishToGoogle(restaurantId: string, externalId: string, caption: string, media: PostMedia[], options: PlatformOptions): Promise<DeliveryResult> {
   const location = externalId.replace(/^google:/, '')
-  if (!location.startsWith('accounts/')) return { ok: false, error: 'This Google location was connected before posting was possible. Reconnect it in Channels, then retry.' }
+  if (!location.startsWith('accounts/')) return { ok: false, reconnect: true, error: 'This Google location was connected before posting was possible. Reconnect it in Channels, then retry.' }
   let token: string
   try {
     token = await googleToken(restaurantId, location)
   } catch (e) {
-    return { ok: false, error: e instanceof ReconnectError ? 'The Google connection expired or was removed. Reconnect it in Channels, then retry.' : 'Google didn’t answer. Retry in a minute.' }
+    return { ok: false, reconnect: e instanceof ReconnectError, error: e instanceof ReconnectError ? 'The Google connection expired or was removed. Reconnect it in Channels, then retry.' : 'Google didn’t answer. Retry in a minute.' }
   }
   const g = options.google ?? { type: 'update', cta: 'NONE', ctaUrl: '', title: '', startDate: '', endDate: '', couponCode: '', terms: '' }
   const photos = media.filter((m) => m.type === 'image').map((m) => absoluteMediaUrl(m.url))
@@ -53,7 +53,7 @@ export async function publishToGoogle(restaurantId: string, externalId: string, 
       signal: AbortSignal.timeout(30_000),
     })
     const data = (await res.json().catch(() => ({}))) as { name?: string; searchUrl?: string; error?: { message?: string; status?: string } }
-    if (res.status === 401) return { ok: false, error: 'The Google connection expired or was removed. Reconnect it in Channels, then retry.' }
+    if (res.status === 401) return { ok: false, reconnect: true, error: 'The Google connection expired or was removed. Reconnect it in Channels, then retry.' }
     if (res.status === 403 || res.status === 429) return { ok: false, error: 'Google hasn’t approved Skipli’s access to Business Profile posts yet, or asked us to wait. Retry later.' }
     if (!res.ok || !data.name) return { ok: false, error: `Google said: ${data.error?.message ?? `HTTP ${res.status}`}` }
     return { ok: true, externalUrl: data.searchUrl, externalPostId: data.name, publishedAt: new Date().toISOString() }

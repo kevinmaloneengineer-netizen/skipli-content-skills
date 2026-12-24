@@ -4,12 +4,12 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-do
 import type { LucideIcon } from "lucide-react";
 import {
   ArrowUpRight, BarChart3, BookOpen, Bot, CalendarDays, Check, ChevronsLeft, ChevronsRight, ChevronsUpDown, ClipboardCheck, Clock, FileText, Globe, Home,
-  Images, Inbox, Languages, LogOut, Megaphone, Menu, Moon, PenLine, Plug, Search, Settings, Shield, Sparkles, SquarePen, Sun, Telescope, Users, X, Zap,
+  Images, Inbox, LogOut, Megaphone, Menu, Moon, PenLine, Plug, Search, Settings, Shield, Sparkles, SquarePen, Sun, Telescope, Users, X, Zap,
 } from "lucide-react";
 import { useJobs } from "../context/JobsContext.tsx";
 import { cx } from "../lib/cx.ts";
 import { CONTENT_TOOLS, goalOf } from "../lib/constants.js";
-import { getLang, setLang } from "../lib/i18n.js";
+import { getLang } from "../lib/i18n.js";
 import { APP_URLS, CONTENT } from "../lib/routes.js";
 import { logout, useAuth } from "./AuthGate.tsx";
 import CommandPalette from "./CommandPalette.tsx";
@@ -195,7 +195,6 @@ function AccountMenu({ collapsed }: { collapsed?: boolean }) {
   if (!user) return null;
   const label = user.name || user.contact;
   const initials = label.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
-  const lang = getLang();
   return (
     <div className="relative min-w-0 flex-1" ref={box}>
       <button
@@ -218,10 +217,6 @@ function AccountMenu({ collapsed }: { collapsed?: boolean }) {
             <b className="text-[14px] font-semibold">{label}</b>
             <small className="text-[12px] font-normal text-ink-subtle">{user.contact}{user.role === "admin" ? " · Quản trị" : ""}</small>
           </div>
-          <button type="button" role="menuitem" className={MENU_ROW} onClick={() => setLang(lang === "en" ? "vi" : "en")}>
-            <Languages size={16} />
-            <span className="grid leading-[1.3]" translate="no">{lang === "en" ? "Tiếng Việt" : "English"}</span>
-          </button>
           <button type="button" role="menuitem" className={MENU_ROW} onClick={toggle}>{dark ? <Sun size={16} /> : <Moon size={16} />}{dark ? "Giao diện sáng" : "Giao diện tối"}</button>
           {typeof credits === "number" && (
             <Link role="menuitem" className={MENU_ROW} to={`${CONTENT}/settings/billing`}><Zap size={16} />{credits} credit · Nạp thêm</Link>

@@ -1,86 +1,135 @@
-import type { Skill } from "../lib/constants.js";
+import { useState } from "react";
 import { useSearchParams, Link } from "react-router-dom";
-import { Search, Telescope, Workflow } from "lucide-react";
+import { Search, Telescope, Workflow, X } from "lucide-react";
 import PageHeader from "../components/PageHeader.tsx";
 import { fold } from "../components/CommandPalette.tsx";
+import { ToolCard, ToolVideoModal, type CardTool } from "../components/ToolCard.tsx";
 import { useJobs } from "../context/JobsContext.tsx";
 import { ACTIVE, GOALS, skillById } from "../lib/constants.js";
+import { translate } from "../lib/i18n.js";
 import { GUIDE } from "../lib/skillGuide.js";
 import { CONTENT } from "../lib/routes.js";
-import { ToolArt } from "../lib/toolIcons.tsx";
-import { CARD, CHIP, LIST, MUTED, SEARCH_FIELD, SECTION, SECTION_HEAD, STACK, TABS, TOOLBAR, row, rowMain, tab, tag } from "../components/ui.ts";
-import { cx } from "../lib/cx.ts";
+import { TOPICS } from "../lib/toolCatalog.js";
 
-/** /content/tools (§3.2): every Content tool in one searchable list, grouped by goal; ?goal= picks a tab, ?q= searches. */
+/** Every tool once, in goal order, with its goal and topic. */
+const TOOLS = GOALS.flatMap((g) =>
+  g.skills.flatMap((id) => {
+    const skill = skillById(id);
+    const topic = TOPICS.find((t) => t.tools.includes(id));
+    return skill ? [{ skill, goal: g.id, topic: topic?.id ?? "", topicTitle: topic?.title ?? g.title }] : [];
+  }),
+);
+
+/** What a search looks through: the Vietnamese source and the English shown on screen. */
+const HAYSTACK = new Map(
+  TOOLS.map(({ skill, topicTitle }) => {
+    const parts = [skill.title, skill.short, skill.pitch, topicTitle, ...(GUIDE[skill.id as keyof typeof GUIDE]?.perks ?? [])];
+    return [skill.id, fold(parts.flatMap((p) => [p, translate(p) ?? ""]).join(" "))];
+  }),
+);
+
+/**
+ * /aisocialmedia/tools: every tool as a card grid with filters on the left (same layout as the
+ * Virral landing's tool catalog). ?goal= picks the group (the sidebar's Research / Create links), ?q= searches.
+ */
 export default function ToolsPage() {
   const [params, setParams] = useSearchParams();
   const { jobs } = useJobs();
-  const goal = GOALS.some((g) => g.id === params.get("goal")) ? params.get("goal") : "";
+  const [topics, setTopics] = useState<string[]>([]);
+  const [playing, setPlaying] = useState<CardTool | null>(null);
+  const goal = GOALS.some((g) => g.id === params.get("goal")) ? (params.get("goal") as string) : "";
   const q = params.get("q") ?? "";
   const set = (next: Record<string, string>) => {
     const p = new URLSearchParams(params);
     for (const [k, v] of Object.entries(next)) v ? p.set(k, v) : p.delete(k);
     setParams(p, { replace: true });
   };
+
   const needle = fold(q.trim());
-  const match = (s: { title: any; short: any; pitch: any; id: string | number; }) => !needle || fold(`${s.title} ${s.short} ${s.pitch} ${(GUIDE[s.id as keyof typeof GUIDE]?.perks ?? []).join(" ")}`).includes(needle);
-  // A search looks through every goal; a tab without a search shows one goal.
-  const groups = GOALS.filter((g) => needle || !goal || g.id === goal)
-    .map((g) => ({ ...g, tools: g.skills.map(skillById).filter((s) => s !== undefined).filter(match) }))
-    .filter((g) => g.tools.length);
-  const live = (s: Skill) => jobs.filter((j) => j.type === s.type && ACTIVE.has(j.status)).length;
+  const searched = TOOLS.filter((t) => !needle || HAYSTACK.get(t.skill.id)?.includes(needle));
+  const inGoal = searched.filter((t) => !goal || t.goal === goal);
+  const shown = inGoal.filter((t) => !topics.length || topics.includes(t.topic));
+  const toggle = (id: string) => setTopics((on) => (on.includes(id) ? on.filter((x) => x !== id) : [...on, id]));
+  const clear = () => {
+    setTopics([]);
+    set({ goal: "", q: "" });
+  };
+  const running = (type: string) => jobs.filter((j) => j.type === type && ACTIVE.has(j.status)).length;
 
   return (
-    <div className={STACK}>
+    <div className="tc tc-app">
       <PageHeader
-        crumbs={[{ to: CONTENT, label: "Content" }, { label: "Công cụ" }]}
-        title="Công cụ"
-        description="Chọn việc bạn muốn làm. Mỗi công cụ mở thành một trang riêng, kết quả lưu ở Lịch sử."
+        crumbs={[{ to: CONTENT, label: "Content" }, { label: "Tools" }]}
+        title="Tools"
+        description="Pick what you want to do. Each tool opens on its own page and its results are saved in History."
         actions={
           <>
-            <Link className="btn" to={`${CONTENT}/competitors`}><Telescope size={16} aria-hidden="true" />Đối thủ</Link>
-            <Link className="btn" to={`${CONTENT}/recipes`}><Workflow size={16} aria-hidden="true" />Công thức kết hợp</Link>
+            <Link className="btn" to={`${CONTENT}/competitors`}><Telescope size={16} aria-hidden="true" />Competitors</Link>
+            <Link className="btn" to={`${CONTENT}/recipes`}><Workflow size={16} aria-hidden="true" />Combination formula</Link>
           </>
         }
       />
-      <div className={TOOLBAR}>
-        <nav className={TABS} data-tabs="" aria-label="Nhóm công cụ">
-          <button type="button" className={tab(!goal)} onClick={() => set({ goal: "" })}>Tất cả</button>
-          {GOALS.map((g) => (
-            <button key={g.id} type="button" className={tab(goal === g.id)} onClick={() => set({ goal: g.id })}>
-              {g.title} <small>{g.skills.length}</small>
-            </button>
-          ))}
-        </nav>
-        <label className={SEARCH_FIELD}>
-          <Search size={16} aria-hidden="true" />
-          <input type="search" value={q} onChange={(e) => set({ q: e.target.value })} placeholder="Tìm công cụ: video, review, hashtag…" aria-label="Tìm công cụ" autoFocus />
-        </label>
-      </div>
-      {groups.length === 0 && <p className={MUTED}>Không có công cụ nào khớp “{q}”.</p>}
-      {groups.map((g) => (
-        <section key={g.id} className={SECTION}>
-          <header className={SECTION_HEAD}>
-            <h2>{g.title}</h2>
-            <small>{g.desc}</small>
-          </header>
-          <ul className={cx(CARD, LIST)}>
-            {g.tools.map((s) => (
-              <li key={s.id} className={row("tool")}>
-                <ToolArt id={s.id} />
-                <Link className={rowMain("tool")} to={s.path}>
-                  <b>{s.title}{s.status === "soon" && <em className={tag()}>Sắp có</em>}{live(s) > 0 && <em className={tag(true)}>{live(s)} đang chạy</em>}</b>
-                  <small>{s.pitch}</small>
-                </Link>
-                <span className="flex shrink-0 gap-1.5 narrow:hidden">
-                  {(GUIDE[s.id as keyof typeof GUIDE]?.perks ?? []).slice(0, 2).map((p) => <span key={p} className={CHIP}>{p}</span>)}
-                </span>
-                <Link className="btn small" to={s.path}>Mở</Link>
-              </li>
+
+      <div className="tc-body">
+        <aside className="tc-side">
+          <label className="tc-search">
+            <Search aria-hidden="true" />
+            <input type="search" value={q} onChange={(e) => set({ q: e.target.value })} placeholder="Find a tool" aria-label="Find a tool" />
+            {q && (
+              <button type="button" onClick={() => set({ q: "" })} aria-label="Clear search">
+                <X aria-hidden="true" />
+              </button>
+            )}
+          </label>
+
+          <h2>{`${shown.length} ${shown.length === 1 ? "result" : "results"}`}</h2>
+
+          <h3>Category</h3>
+          <div className="tc-cats">
+            {[{ id: "", title: "All" }, ...GOALS].map((g) => (
+              <button key={g.id || "all"} type="button" className={goal === g.id ? "tc-cat on" : "tc-cat"} aria-pressed={goal === g.id} onClick={() => set({ goal: g.id })}>
+                <span>{g.title}</span>
+                <em>{g.id ? searched.filter((t) => t.goal === g.id).length : searched.length}</em>
+              </button>
             ))}
+          </div>
+
+          <h3>Topic</h3>
+          <div className="tc-topics">
+            {TOPICS.map((t) => {
+              const n = inGoal.filter((x) => x.topic === t.id).length;
+              if (!n && !topics.includes(t.id)) return null;
+              return (
+                <label key={t.id} className="tc-topic">
+                  <input type="checkbox" checked={topics.includes(t.id)} onChange={() => toggle(t.id)} />
+                  <span>{t.title}</span>
+                  <em>{n}</em>
+                </label>
+              );
+            })}
+          </div>
+        </aside>
+
+        {shown.length ? (
+          <ul className="tc-grid">
+            {shown.map(({ skill, topicTitle }) => {
+              const live = skill.type ? running(skill.type) : 0;
+              const badge = skill.status === "soon" ? "Coming soon" : live ? `${live} running` : undefined;
+              return (
+                <li key={skill.id}>
+                  <ToolCard tool={{ skill, topic: topicTitle, badge }} onPlay={setPlaying} />
+                </li>
+              );
+            })}
           </ul>
-        </section>
-      ))}
+        ) : (
+          <div className="tc-empty">
+            <p>{q ? `No tools match “${q}”.` : "No tools match."}</p>
+            <button type="button" className="btn small ghost" onClick={clear}>Clear filters</button>
+          </div>
+        )}
+      </div>
+      <ToolVideoModal tool={playing} onClose={() => setPlaying(null)} />
     </div>
   );
 }

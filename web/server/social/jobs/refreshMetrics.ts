@@ -77,9 +77,11 @@ export async function refreshRestaurant(restaurantId: string, { read = readPostM
       else console.error(`[post-metrics] ${restaurantId} ${d.postId}:`, e instanceof Error ? e.message : e)
     }
   }
-  if (!results.length) return 0
+  if (!results.length && !expired.size) return 0
   return withRestaurant(restaurantId, (core) => {
     let n = 0
+    // The platform refused the sign-in: the account shows as needing to be reconnected.
+    for (const id of expired) core.markAccountExpired(id)
     for (const r of results) {
       // A post deleted on the platform keeps its last numbers; it just isn't read again.
       if (r.metrics === 'gone') core.markMetricsFinal(r.postId, r.accountId)

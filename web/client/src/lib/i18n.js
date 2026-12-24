@@ -6,22 +6,14 @@
 let EN = {};
 let patterns = [];
 
-/** English unless the user picked Vietnamese. */
+/** The interface is English only. An old "Tiếng Việt" choice saved in the browser is cleared. */
 export function getLang() {
-  try {
-    return localStorage.getItem("lang") === "vi" ? "vi" : "en";
-  } catch {
-    return "en";
-  }
+  return "en";
 }
-
-export function setLang(lang) {
-  try {
-    localStorage.setItem("lang", lang);
-  } catch {
-    /* private mode: stays for this page only */
-  }
-  window.location.reload();
+try {
+  localStorage.removeItem("lang");
+} catch {
+  /* private mode: nothing saved */
 }
 
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

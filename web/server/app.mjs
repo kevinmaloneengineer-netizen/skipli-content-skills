@@ -1640,6 +1640,8 @@ export async function createApp(config, adapter) {
   });
   // Social's uploaded photos and videos are public (Facebook fetches them when it posts): before the login check.
   app.get("/media/social/:restaurant/:file", social.media);
+  // Meta's removal and data deletion callbacks: no Skipli sign-in, checked with the app secret.
+  app.all("/api/social/hooks/:platform/:action", social.hooks);
   app.use(gate.middleware);
   /** A file of a shared result: its own, or one it shows from another run (a restyle keeps the first run's photos). */
   const sharedMedia = (req, jobId, file) => (req.sharedJobs ?? []).some((j) => j.id === jobId || JSON.stringify(j).includes(file));

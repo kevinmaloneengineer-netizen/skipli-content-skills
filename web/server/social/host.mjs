@@ -100,6 +100,16 @@ export async function createSocial({ db, prefix, dataDir, store = null, billing 
     }
   }
 
+  /** /api/social/hooks/:platform/:action: removal and data deletion requests from Meta (public, signed by Meta). */
+  async function hooks(req, res, next) {
+    try {
+      const { handleHook } = await import("./platforms/hooks.ts");
+      await sendResponse(await handleHook(req.params.platform, req.params.action, await toRequest(req)), res);
+    } catch (e) {
+      next(e);
+    }
+  }
+
   /** GET /media/social/:restaurant/:file: an uploaded photo or video (public: platforms fetch them). */
   function media(req, res) {
     const file = mediaFilePath(req.params.restaurant, req.params.file);
@@ -135,5 +145,5 @@ export async function createSocial({ db, prefix, dataDir, store = null, billing 
     setTimeout(run, 30_000).unref();
   }
 
-  return { api, media, startPublisher, refreshMetrics, syncMember, removeMember };
+  return { api, media, hooks, startPublisher, refreshMetrics, syncMember, removeMember };
 }

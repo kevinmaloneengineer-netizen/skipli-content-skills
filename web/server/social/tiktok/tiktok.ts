@@ -129,7 +129,7 @@ export async function publishToTikTok(restaurantId: string, externalId: string, 
   try {
     token = await tiktokToken(restaurantId, openId)
   } catch {
-    return { ok: false, error: 'The TikTok connection expired or was removed. Reconnect it in Channels, then retry.' }
+    return { ok: false, reconnect: true, error: 'The TikTok connection expired or was removed. Reconnect it in Channels, then retry.' }
   }
   const files = media.map((m) => ({ ...m, url: absoluteMediaUrl(m.url) }))
   const video = files.find((m) => m.type === 'video')
@@ -181,7 +181,7 @@ export async function publishToTikTok(restaurantId: string, externalId: string, 
     }
   } catch (e) {
     if (e instanceof TikTokError) {
-      if (e.reconnect) return { ok: false, error: 'The TikTok connection expired or was removed. Reconnect it in Channels, then retry.' }
+      if (e.reconnect) return { ok: false, reconnect: true, error: 'The TikTok connection expired or was removed. Reconnect it in Channels, then retry.' }
       if (e.code === 'spam_risk_too_many_posts' || e.code === 'rate_limit_exceeded') return { ok: false, error: 'TikTok asked us to slow down: too many posts today. Retry later.' }
       if (e.code === 'url_ownership_unverified') return { ok: false, error: 'TikTok can’t fetch files from this site yet: its domain must be verified in the TikTok developer portal.' }
       return { ok: false, error: `TikTok said: ${e.message}` }

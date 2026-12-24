@@ -264,7 +264,7 @@ export class MockSocialApi implements SocialApi {
   }
 
   /** Server: what the platform said about one target. The post finishes when none is left sending. */
-  recordDelivery(postId: ID, accountId: ID, result: { ok: true; externalUrl?: string; externalPostId?: string; publishedAt: ISODate } | { ok: false; error: string }, sendId?: string) {
+  recordDelivery(postId: ID, accountId: ID, result: { ok: true; externalUrl?: string; externalPostId?: string; publishedAt: ISODate } | { ok: false; error: string; reconnect?: boolean }, sendId?: string) {
     const post = this.db.posts.find((p) => p.id === postId)
     // `sendId`: only for that attempt (not a newer retry of the same channel).
     const t = post?.targets.find((x) => x.accountId === accountId && x.sending && (!sendId || x.sending === sendId))
@@ -272,8 +272,42 @@ export class MockSocialApi implements SocialApi {
     delete t.sending
     if (result.ok) Object.assign(t, { status: 'published', error: undefined, publishedAt: result.publishedAt, externalUrl: result.externalUrl, ...(result.externalPostId ? { externalPostId: result.externalPostId } : {}) })
     else Object.assign(t, { status: 'failed', error: result.error })
+    if (!result.ok && result.reconnect) this.markAccountExpired(accountId)
     if (!post.targets.some((x) => x.sending)) this.finishPublish(post)
     this.persist()
+  }
+
+  /**
+   * Server: a platform said the person removed Skipli (deauthorize) or asked for their data to be
+   * deleted. Removed: the accounts show as needing to be reconnected. Deleted: the accounts go, with
+   * the comments read from them (post history stays, as when a channel is disconnected).
+   */
+  forgetLiveAccounts(externalIds: string[], mode: 'removed' | 'deleted') {
+    const hit = this.db.accounts.filter((a) => a.live && a.externalId && externalIds.includes(a.externalId))
+    if (mode === 'removed') {
+      hit.forEach((a) => this.markAccountExpired(a.id))
+      return hit.length
+    }
+    const ids = new Set(hit.map((a) => a.id))
+    this.db.accounts = this.db.accounts.filter((a) => !ids.has(a.id))
+    this.db.comments = this.db.comments.filter((c) => !(ids.has(c.accountId) && c.externalId))
+    this.db.connectCandidates = (this.db.connectCandidates ?? []).filter((c) => !externalIds.includes(c.id))
+    for (const p of this.db.posts) {
+      if (['draft', 'scheduled', 'awaiting_approval', 'changes_requested', 'paused'].includes(p.status)) p.targets = p.targets.filter((t) => !ids.has(t.accountId))
+    }
+    this.persist()
+    return hit.length
+  }
+
+  /** Server: the platform no longer accepts this account's sign-in. It shows as needing to be reconnected, and the team is told once. */
+  markAccountExpired(accountId: ID) {
+    const acc = this.account(accountId)
+    if (!acc || acc.status !== 'connected') return false
+    acc.status = 'expired'
+    if (!this.db.notifications.some((n) => n.type === 'account_expired' && n.accountId === acc.id))
+      this.notify('account_expired', `${PLATFORM_RULES[acc.platform].label} (${acc.name}) needs to be reconnected.`, { accountId: acc.id })
+    this.persist()
+    return true
   }
 
   /**
@@ -286,7 +320,7 @@ export class MockSocialApi implements SocialApi {
       for (const t of post.targets) {
         if (t.status !== 'published' || !t.externalPostId || !t.publishedAt) continue
         const acc = this.account(t.accountId)
-        if (!acc?.live || !acc.externalId) continue
+        if (!acc?.live || !acc.externalId || acc.status !== 'connected') continue
         if (now - Date.parse(t.publishedAt) > withinDays * 86_400_000) continue
         if (t.metricsAt && now - Date.parse(t.metricsAt) < staleMs) continue
         out.push({ postId: post.id, accountId: t.accountId, platform: t.platform, externalAccountId: acc.externalId, externalPostId: t.externalPostId, publishedAt: t.publishedAt })
@@ -314,7 +348,7 @@ export class MockSocialApi implements SocialApi {
   }
 
   /**
-   * Server: published posts on real Facebook / Instagram accounts whose comments can be read,
+   * Server: published posts on real Facebook / Instagram / Threads accounts whose comments can be read,
    * newest first (the Inbox shows the last two weeks). `postId` limits it to one post.
    */
   liveCommentTargets({ now = Date.now(), withinDays = 14, limit = 8, postId }: { now?: number; withinDays?: number; limit?: number; postId?: ID } = {}) {
@@ -323,7 +357,7 @@ export class MockSocialApi implements SocialApi {
       if (postId && post.id !== postId) continue
       for (const t of post.targets) {
         if (t.status !== 'published' || !t.externalPostId || !t.publishedAt) continue
-        if (t.platform !== 'facebook' && t.platform !== 'instagram') continue
+        if (t.platform !== 'facebook' && t.platform !== 'instagram' && t.platform !== 'threads') continue
         const acc = this.account(t.accountId)
         if (!acc?.live || !acc.externalId || acc.status !== 'connected') continue
         if (now - Date.parse(t.publishedAt) > withinDays * 86_400_000) continue
@@ -334,22 +368,30 @@ export class MockSocialApi implements SocialApi {
   }
 
   /** Server: comments read from the platform join the Inbox (matched by their platform id). Returns how many are new. */
-  mergeLiveComments(postId: ID, accountId: ID, list: { externalId: string; author: string; text: string; at: ISODate; reply: { text: string; at: ISODate } | null }[]) {
+  mergeLiveComments(postId: ID | null, accountId: ID, list: { externalId: string; author: string; text: string; at: ISODate; reply: { text: string; at: ISODate } | null; rating?: number }[]) {
     let added = 0
     for (const c of list) {
       const known = this.db.comments.find((x) => x.externalId === c.externalId && x.accountId === accountId)
       if (known) {
         known.text = c.text
         known.author = c.author
+        if (c.rating !== undefined) known.rating = c.rating
         // A reply sent from here stays until the platform shows one of its own.
         if (c.reply) known.reply = c.reply
         continue
       }
-      this.db.comments.push({ id: uid('cmt'), postId, accountId, author: c.author, text: c.text, at: c.at, reply: c.reply, kind: 'comment', externalId: c.externalId })
+      // A rating means a Google review of the restaurant (not under a post).
+      const review = c.rating !== undefined
+      this.db.comments.push({ id: uid('cmt'), postId: review ? null : postId, accountId, author: c.author, text: c.text, at: c.at, reply: c.reply, kind: review ? 'review' : 'comment', ...(review ? { rating: c.rating } : {}), externalId: c.externalId })
       added++
     }
     this.persist()
     return added
+  }
+
+  /** Server: connected real Google Business locations, whose reviews the Inbox reads. */
+  liveReviewAccounts() {
+    return this.db.accounts.filter((a) => a.platform === 'google' && a.live && a.externalId && a.status === 'connected').map((a) => ({ accountId: a.id, externalAccountId: a.externalId! }))
   }
 
   /** Server: where a comment lives on its platform, or null for sample comments. */
@@ -606,11 +648,14 @@ export class MockSocialApi implements SocialApi {
         if (!candidateIds.length) throw new ApiError('Pick at least one to connect.', 'invalid')
         const added: SocialAccount[] = []
         for (const c of [...candidatesFor(platform, this.db.restaurant.name), ...(this.db.connectCandidates ?? [])].filter((c) => c.platform === platform && candidateIds.includes(c.id))) {
-          const existing = this.db.accounts.find((a) => a.platform === platform && a.handle === c.handle)
+          // A real account is the same one by its platform id, even after a rename; sample ones by handle.
+          const liveId = 'live' in c && c.live ? c.id : null
+          const existing = (liveId && this.db.accounts.find((a) => a.platform === platform && a.externalId === liveId)) || this.db.accounts.find((a) => a.platform === platform && a.handle === c.handle)
           if (existing) {
             existing.status = 'connected'
             existing.connectedAt = nowIso()
-            if ("live" in c && c.live) Object.assign(existing, { live: true, externalId: c.id, name: c.name, avatarUrl: c.avatarUrl ?? existing.avatarUrl })
+            this.db.notifications = this.db.notifications.filter((n) => !(n.type === 'account_expired' && n.accountId === existing.id))
+            if (liveId) Object.assign(existing, { live: true, externalId: liveId, name: c.name, handle: c.handle, avatarUrl: c.avatarUrl ?? existing.avatarUrl })
             added.push(existing)
             continue
           }

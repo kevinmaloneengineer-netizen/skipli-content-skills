@@ -1,13 +1,12 @@
 import { ApiError, type SocialApi } from '../client'
 import { readAsset } from '../files'
-import type { ConnectCandidate } from '../types'
 
 /**
  * SocialApi over the server: every call goes to /api/social/rpc and runs the same app logic
  * on the server against Firestore (see server/social/api.ts). Who you are comes from the app's
  * own sign-in (the session cookie).
  */
-export type HttpSocialApi = SocialApi & { rememberCandidates(list: Omit<ConnectCandidate, 'connected'>[]): Promise<void> }
+export type HttpSocialApi = SocialApi
 
 const BASE = `${import.meta.env.BASE_URL}api/social/`
 /** Several calls can fail at once when access ends; only the first reason is shown. */
@@ -89,6 +88,5 @@ export function createHttpApi(): HttpSocialApi {
       planWeek: () => Promise.reject(new ApiError('AI is not set up.', 'ai_error')),
       suggestReplies: () => Promise.reject(new ApiError('AI is not set up.', 'ai_error')),
     },
-    rememberCandidates: (list) => call('rpc', { body: { method: 'rememberCandidates', args: [list] } }),
   }
 }

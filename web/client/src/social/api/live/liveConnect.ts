@@ -20,6 +20,18 @@ export function enableLiveSignIn(api: SocialApi) {
         return {}
       }))
 
+  // Reconnecting a real account = signing in with its platform again, then picking it from what came back.
+  const sampleReconnect = api.accounts.reconnect
+  api.accounts.reconnect = async (accountId) => {
+    const acc = (await api.accounts.list()).find((a) => a.id === accountId)
+    if (!acc?.live || !acc.externalId || !(await configured())[acc.platform]) return sampleReconnect(accountId)
+    const r = await signIn(acc.platform)
+    if (!r.candidates?.some((c) => c.id === acc.externalId))
+      throw new ApiError(`${acc.name} wasn’t among the accounts you allowed. Sign in again and pick it.`, 'not_found')
+    const [again] = await api.accounts.connect(acc.platform, [acc.externalId])
+    return again ?? acc
+  }
+
   api.accounts.authorize = async (platform) => {
     if (!(await configured())[platform]) return sampleAuthorize(platform)
     const r = await signIn(platform)

@@ -163,6 +163,10 @@ export async function handleFacebookAuth(action: string, request: Request): Prom
       })
       for (const p of usable) await saveFacebookPageToken(session.r, p.id, p.name, p.access_token!, session.u)
       for (const p of linked) await saveInstagramToken(session.r, p.instagram_business_account!.id, p.instagram_business_account!.username ?? p.name, p.access_token!, session.u)
+      // Meta's removal / data deletion requests name only this person: remember what they connected.
+      await get<{ id: string }>('me', { fields: 'id', access_token: long.access_token })
+        .then(async (me) => (await import('../platforms/hooks')).rememberMetaPerson('facebook', me.id, session.r, [...pages, ...instagram].map((c) => c.id)))
+        .catch((e) => console.warn(`[facebook] couldn’t remember who connected: ${e instanceof Error ? e.message : e}`))
       console.log(`[facebook] ${session.r}: ${usable.length} Page(s), ${linked.length} Instagram account(s) ready to connect`)
       if (platform === 'instagram' && !instagram.length)
         return fail('None of your Facebook Pages has an Instagram professional account linked. Link one in Instagram (Settings → Account type and tools → Switch to professional, then connect it to your Page) and try again.')
@@ -208,18 +212,19 @@ export async function facebookPageToken(restaurantId: string, externalId: string
   }
 }
 
-export type DeliveryResult = { ok: true; externalUrl?: string; externalPostId?: string; publishedAt: string } | { ok: false; error: string }
+/** `reconnect`: the sign-in no longer works, so the account is marked as needing to be reconnected. */
+export type DeliveryResult = { ok: true; externalUrl?: string; externalPostId?: string; publishedAt: string } | { ok: false; error: string; reconnect?: boolean }
 
 /** Posts one caption (+ photos) to a connected Page now. */
 export async function publishToFacebook(restaurantId: string, externalId: string, caption: string, media: PostMedia[], options: PlatformOptions): Promise<DeliveryResult> {
   const pageId = externalId.replace(/^facebook:/, '')
   const saved = pageId ? await getDoc<{ token: string }>(TOKENS, tokenKey(restaurantId, pageId)) : null
-  if (!saved) return { ok: false, error: 'This Facebook Page isn’t connected on the server. Reconnect it in Channels, then retry.' }
+  if (!saved) return { ok: false, reconnect: true, error: 'This Facebook Page isn’t connected on the server. Reconnect it in Channels, then retry.' }
   let token: string
   try {
     token = open(saved.token)
   } catch {
-    return { ok: false, error: 'The Facebook connection can’t be read any more (the app secret changed). Reconnect the Page in Channels, then retry.' }
+    return { ok: false, reconnect: true, error: 'The Facebook connection can’t be read any more (the app secret changed). Reconnect the Page in Channels, then retry.' }
   }
   const format = options.facebook?.format ?? 'post'
   if (format !== 'post') return publishReelOrStory(pageId, token, format, caption, media)
@@ -248,7 +253,7 @@ export async function publishToFacebook(restaurantId: string, externalId: string
     }
     return { ok: true, externalUrl: `https://www.facebook.com/${id}`, externalPostId: id, publishedAt: new Date().toISOString() }
   } catch (e) {
-    return { ok: false, error: e instanceof GraphError ? e.explain() : 'Facebook didn’t answer. Retry in a minute.' }
+    return { ok: false, error: e instanceof GraphError ? e.explain() : 'Facebook didn’t answer. Retry in a minute.', reconnect: e instanceof GraphError && (e.code === 190 || e.code === 102) }
   }
 }
 
@@ -285,7 +290,7 @@ async function publishReelOrStory(pageId: string, token: string, format: 'reel' 
     await post(`${pageId}/video_stories`, { upload_phase: 'finish', video_id, access_token: token })
     return { ok: true, externalUrl: `https://www.facebook.com/stories/${pageId}`, publishedAt: at }
   } catch (e) {
-    return { ok: false, error: e instanceof GraphError ? e.explain() : 'Facebook didn’t answer. Retry in a minute.' }
+    return { ok: false, error: e instanceof GraphError ? e.explain() : 'Facebook didn’t answer. Retry in a minute.', reconnect: e instanceof GraphError && (e.code === 190 || e.code === 102) }
   }
 }
 

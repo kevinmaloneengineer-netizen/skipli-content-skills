@@ -2099,7 +2099,7 @@ export const EN = {
 "Tới 10 phút video": "Up to 10‑minute video",
 "Tới giờ sao chép bài đi đăng, bấm đã đăng để theo dõi.": "Now copy the post to publish, click “Posted” to track.",
 "Tờ hoá đơn in ra danh sách món và giá, rồi tới ảnh món": "A printed receipt listing dishes and prices, followed by dish photos",
-"Tức thì": "Then",
+"Tức thì": "Instant",
 "Từ Google Maps, Facebook hay Foody.": "From Google Maps, Facebook or Foody.",
 "Từ danh sách món, AI viết dòng menu in, mô tả cho GrabFood, ShopeeFood và caption đăng mạng xã hội cho từng món.": "From a dish list, AI writes printed menu lines, descriptions for GrabFood, ShopeeFood, and social media captions for each dish.",
 "Từ khoá": "Keyword",
